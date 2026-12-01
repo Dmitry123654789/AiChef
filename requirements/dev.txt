@@ -1,0 +1,2 @@
+-r prod.txt
+flake8>=7.0
