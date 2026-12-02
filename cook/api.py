@@ -131,5 +131,5 @@ def propose_edit(dish: dict, instruction: str, banned, exclude=()) -> dict:
     return {'ok': True, 'after': after}
 
 
-def rebuild_cart(dishes: list[dict]) -> dict:
-    return build_cart(dishes)
+def rebuild_cart(dishes: list[dict], removed=()) -> dict:
+    return build_cart(dishes, removed)

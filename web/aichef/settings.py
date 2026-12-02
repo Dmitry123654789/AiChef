@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent      # web/
 REPO_ROOT = BASE_DIR.parent
 
-# ИИ-часть (пакет chef) лежит в корне репозитория
+# ИИ-часть (пакет cook) лежит в корне репозитория
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
@@ -37,7 +37,12 @@ TEMPLATES = [
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
-        'OPTIONS': {'context_processors': ['django.template.context_processors.request']},
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.request',
+                'aichef.context.assets',
+            ],
+        },
     },
 ]
 
@@ -69,7 +74,7 @@ LOGGING = {
     'disable_existing_loggers': False,
     'handlers': {'console': {'class': 'logging.StreamHandler'}},
     'loggers': {
-        'chef': {'handlers': ['console'], 'level': 'INFO'},
+        'cook': {'handlers': ['console'], 'level': 'INFO'},
         'chat': {'handlers': ['console'], 'level': 'INFO'},
     },
 }

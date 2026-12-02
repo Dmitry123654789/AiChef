@@ -51,6 +51,15 @@ class DomainTests(unittest.TestCase):
         self.assertEqual(names.count('Морковь'), 1)
         self.assertEqual(cart['total'], sum(i['price'] for i in cart['items']))
 
+    def test_cart_removed_product(self):
+        dishes = [build_dish(get_recipe('r002'), 2)]
+        full = build_cart(dishes)
+        cart = build_cart(dishes, removed=['Рис', 'Нет такого'])
+        self.assertEqual(len(cart['items']), len(full['items']) - 1)
+        self.assertEqual(cart['removed'], ['Рис'])
+        rice = next(i for i in full['items'] if i['name'] == 'Рис')
+        self.assertEqual(cart['total'], full['total'] - rice['price'])
+
     def test_parsing(self):
         self.assertEqual(parse_people('ужин на троих'), 3)
         self.assertEqual(parse_people('на 4'), 4)

@@ -59,6 +59,11 @@
         }
     }
 
+    const MIN_ZOOM = 0.3;
+    const MAX_ZOOM = 2;
+    const zoomKey = `aichef-zoom-${chatId}`;
+    let zoom = 1;
+
     // порядок наложения блоков: последний сдвинутый лежит выше всех
     const zKey = `aichef-z-${chatId}`;
     const zMap = readStore(zKey, {});
@@ -216,7 +221,8 @@
     // Корзина не лежит на холсте: это панель, закреплённая справа
     function renderCartPanel(cart) {
         cartPanel.innerHTML = '';
-        if (!cart || !cart.items.length) {
+        const removedNames = (cart && cart.removed) || [];
+        if (!cart || (!cart.items.length && !removedNames.length)) {
             cartPanel.hidden = true;
             return;
         }
@@ -226,8 +232,20 @@
         const list = el('div', 'cart-list');
         cart.items.forEach((i) => {
             const row = el('div', 'row');
-            row.appendChild(el('span', i.allergens === null ? 'warn' : '', `${i.name}, ${i.qty} ${i.unit}`));
+            row.appendChild(el('span', `row__name${i.allergens === null ? ' warn' : ''}`, `${i.name}, ${i.qty} ${i.unit}`));
             row.appendChild(el('span', '', `${i.price} ₽`));
+            const remove = el('button', 'row__x', '×');
+            remove.type = 'button';
+            remove.title = 'Убрать из корзины';
+            remove.setAttribute('aria-label', `Убрать из корзины: ${i.name}`);
+            remove.addEventListener('click', async () => {
+                try {
+                    applyState(await postJson(`/api/chat/${chatId}/cart-remove/`, { name: i.name }));
+                } catch (err) {
+                    addMessage(err.message, 'bot');
+                }
+            });
+            row.appendChild(remove);
             list.appendChild(row);
         });
         cartPanel.appendChild(list);
@@ -237,6 +255,22 @@
         total.appendChild(el('span', '', `${cart.total} ₽`));
         cartPanel.appendChild(total);
 
+        if (!cart.items.length) {
+            cartPanel.appendChild(el('p', 'note', 'Все товары убраны из корзины.'));
+        }
+        if (removedNames.length) {
+            cartPanel.appendChild(el('div', 'note', `Убрано: ${removedNames.join(', ')}`));
+            const restore = el('button', 'btn btn--ghost btn--small', 'Вернуть убранное');
+            restore.type = 'button';
+            restore.addEventListener('click', async () => {
+                try {
+                    applyState(await postJson(`/api/chat/${chatId}/cart-restore/`));
+                } catch (err) {
+                    addMessage(err.message, 'bot');
+                }
+            });
+            cartPanel.appendChild(restore);
+        }
         if (cart.unknown && cart.unknown.length) {
             cartPanel.appendChild(el('div', 'badge badge--warn',
                 `Состав неизвестен, проверьте: ${cart.unknown.join(', ')}`));
@@ -245,6 +279,8 @@
             cartPanel.appendChild(el('div', 'badge badge--warn',
                 `Не найдено во ВкусВилле: ${cart.not_found.join(', ')}`));
         }
+
+        if (!cart.items.length) return;
 
         if (cart.link && /^https:\/\/vkusvill\.ru\//.test(cart.link)) {
             const a = el('a', 'btn btn--small', 'Открыть корзину во ВкусВилле');
@@ -285,8 +321,8 @@
             bringToFront(group.map((g) => g.item.id));
 
             const onMove = (e) => {
-                const dx = e.clientX - sx;
-                const dy = e.clientY - sy;
+                const dx = (e.clientX - sx) / zoom;
+                const dy = (e.clientY - sy) / zoom;
                 group.forEach((g, i) => {
                     g.node.style.left = `${Math.max(0, starts[i].x + dx)}px`;
                     g.node.style.top = `${Math.max(0, starts[i].y + dy)}px`;
@@ -362,9 +398,32 @@
             maxX = Math.max(maxX, x + width);
             maxY = Math.max(maxY, y + height);
         });
-        board.style.minWidth = maxX > wrap.clientWidth ? `${maxX + 24}px` : '';
-        board.style.minHeight = maxY > wrap.clientHeight ? `${maxY + 24}px` : '';
+        board.style.minWidth = maxX * zoom > wrap.clientWidth ? `${maxX + 24}px` : '';
+        board.style.minHeight = maxY * zoom > wrap.clientHeight ? `${maxY + 24}px` : '';
     }
+
+    // ---------- зум холста ----------
+
+    function setZoom(next, clientX, clientY) {
+        const rect = wrap.getBoundingClientRect();
+        const px = clientX === undefined ? wrap.clientWidth / 2 : clientX - rect.left;
+        const py = clientY === undefined ? wrap.clientHeight / 2 : clientY - rect.top;
+        // точка холста под курсором остаётся на месте
+        const wx = (wrap.scrollLeft + px) / zoom;
+        const wy = (wrap.scrollTop + py) / zoom;
+        zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(next * 100) / 100));
+        board.style.setProperty('--zoom', String(zoom));
+        updateBoardSize();
+        wrap.scrollLeft = wx * zoom - px;
+        wrap.scrollTop = wy * zoom - py;
+        writeStore(zoomKey, zoom);
+    }
+
+    wrap.addEventListener('wheel', (event) => {
+        event.preventDefault();
+        const delta = event.deltaMode === 1 ? event.deltaY * 33 : event.deltaY;
+        setZoom(zoom * Math.exp(-delta * 0.0015), event.clientX, event.clientY);
+    }, { passive: false });
 
     // ---------- верёвки между блюдами одного дня ----------
 
@@ -633,5 +692,6 @@
         addMessage('Привет! Скажите, на сколько человек и дней нужно меню, и есть ли аллергии.', 'bot');
     }
     applyPanels();
+    setZoom(Number(readStore(zoomKey, 1)) || 1);
     render();
 })();

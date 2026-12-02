@@ -14,6 +14,8 @@ logger = logging.getLogger('chat')
 
 MAX_MESSAGE_LENGTH = 1000
 MAX_INSTRUCTION_LENGTH = 200
+COL_WIDTH = 330    # ширина карточки + зазор под связь между блюдами
+ROW_HEIGHT = 240   # высота строки дня
 
 
 # ---------- вспомогательные функции ----------
@@ -63,23 +65,37 @@ def _ids(payload):
     return [i for i in raw if isinstance(i, int)][:50]
 
 
+def _slot(chat, dish):
+    """Блюда одного дня идут слева направо в одной строке, новый день начинает строку ниже."""
+    items = list(chat.items.filter(kind='dish'))
+    day = dish.get('day')
+    same_day = [i for i in items if day and i.data.get('day') == day]
+    if same_day:
+        return max(i.x for i in same_day) + COL_WIDTH, same_day[0].y
+    if items:
+        return 24, max(i.y for i in items) + ROW_HEIGHT
+    return 24, 24
+
+
 def _add_dish(chat, dish):
-    n = chat.items.filter(kind='dish').count()
-    CanvasItem.objects.create(
-        chat=chat, kind='dish', title=dish['title'], data=dish,
-        x=24 + (n % 3) * 310, y=24 + (n // 3) * 250,
-    )
+    x, y = _slot(chat, dish)
+    CanvasItem.objects.create(chat=chat, kind='dish', title=dish['title'], data=dish, x=x, y=y)
 
 
-def _sync_cart(chat):
-    """Корзина всегда считается заново по блюдам на холсте."""
+def _sync_cart(chat, removed=None):
+    """Корзина всегда считается заново по блюдам на холсте.
+
+    Продукты, убранные пользователем, остаются убранными при пересчёте.
+    """
     dishes = [i.data for i in chat.items.filter(kind='dish')]
     cart_item = chat.items.filter(kind='cart').first()
     if not dishes:
         if cart_item:
             cart_item.delete()
         return
-    cart = ai_bridge.rebuild_cart(dishes)
+    if removed is None:
+        removed = cart_item.data.get('removed', []) if cart_item else []
+    cart = ai_bridge.rebuild_cart(dishes, removed)
     if cart_item:
         cart_item.data = cart
         cart_item.save(update_fields=['data'])
@@ -256,6 +272,27 @@ def api_cart_link(request, chat_id):
                   f'ориентировочно {cart.data["total"]} ₽'),
             payload={'summary': [{'title': i['name']} for i in cart.data['items']]},
         )
+    return JsonResponse(_state(chat))
+
+
+@require_POST
+def api_cart_remove(request, chat_id):
+    chat = get_object_or_404(Chat, pk=chat_id)
+    name = str((_body(request) or {}).get('name', '')).strip()[:160]
+    cart = chat.items.filter(kind='cart').first()
+    if not name or cart is None:
+        return _bad('Такого товара нет в корзине')
+    removed = list(cart.data.get('removed', []))
+    if name not in removed:
+        removed.append(name)
+    _sync_cart(chat, removed)
+    return JsonResponse(_state(chat))
+
+
+@require_POST
+def api_cart_restore(request, chat_id):
+    chat = get_object_or_404(Chat, pk=chat_id)
+    _sync_cart(chat, [])
     return JsonResponse(_state(chat))
 
 

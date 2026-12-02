@@ -61,8 +61,12 @@ def build_dish(recipe: dict, people: int, banned=()) -> dict:
     }
 
 
-def build_cart(dishes: list[dict]) -> dict:
-    """Сводная корзина по всем блюдам на холсте."""
+def build_cart(dishes: list[dict], removed=()) -> dict:
+    """Сводная корзина по всем блюдам на холсте.
+
+    removed: названия продуктов, которые пользователь убрал из корзины.
+    Убранный продукт, которого больше нет ни в одном блюде, из списка выпадает.
+    """
     merged: dict[tuple, dict] = {}
     for dish in dishes:
         for ing in dish['ingredients']:
@@ -73,11 +77,14 @@ def build_cart(dishes: list[dict]) -> dict:
             })
             item['qty'] = round(item['qty'] + ing['qty'], 1)
             item['price'] += ing['price']
-    items = sorted(merged.values(), key=lambda i: i['name'])
+    all_items = sorted(merged.values(), key=lambda i: i['name'])
+    removed = set(removed)
+    items = [i for i in all_items if i['name'] not in removed]
     return {
         'items': items,
         'total': sum(i['price'] for i in items),
         'unknown': [i['name'] for i in items if i['allergens'] is None],
+        'removed': sorted({i['name'] for i in all_items} & removed),
         'link': None,
     }
 

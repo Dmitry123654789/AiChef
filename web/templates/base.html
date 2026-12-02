@@ -8,7 +8,7 @@
     <title>{% block title %}AiChef{% endblock %}</title>
     <link rel="icon" type="image/svg+xml" sizes="any" href="{% static 'img/logo.svg' %}">
     <meta name="theme-color" content="#2b7a4b">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v={{ ASSET_VERSION }}">
 </head>
 <body>
     {% block content %}{% endblock %}
