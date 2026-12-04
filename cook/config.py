@@ -3,7 +3,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-RECIPES_PATH = Path(os.getenv('AICHEF_RECIPES', ROOT / 'data' / 'recipes' / 'recipes.json'))
+RECIPES_DIR = Path(os.getenv(
+    'AICHEF_RECIPES_DIR', ROOT / 'data' / 'recipes'))
 
 VKUSVILL_MCP_URL = os.getenv('VKUSVILL_MCP_URL', 'https://mcp.vkusvill.ru/mcp')
 VKUSVILL_ENABLED = os.getenv('VKUSVILL_ENABLED', '1').lower() in ('1', 'true', 'yes')

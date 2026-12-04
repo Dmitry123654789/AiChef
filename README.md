@@ -28,7 +28,9 @@ python manage.py runserver
 - `web/` Django-сайт. С `chef` связан только файл `web/chat/ai_bridge.py`.
   - `chat/` чаты, холст, подтверждения; `memory/` память пользователя.
 - `static/` ВСЯ статика проекта (css, js, `img/logo.svg` 256x256).
-- `data/recipes/recipes.json` рецепты (пока 5 демо-рецептов без ссылок, заменить реальными).
+- `data/recipes/*.md` рецепты нового вида (front-matter + шаги). Разбор пока не
+  реализован (`parse_recipe` — заглушка), см. `TODO(ИИ)` в `cook/recipes.py`.
+  Пример: `data/recipes/karbonara.md`.
 
 ## База данных (SQLite, `web/db.sqlite3`)
 

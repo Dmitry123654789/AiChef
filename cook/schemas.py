@@ -2,11 +2,42 @@
 from typing import TypedDict
 
 
+class RecipeSubstitute(TypedDict):
+    """Безопасная замена ингредиента"""
+    name: str
+    kcal: int
+    allergens: list | None
+
+
+class RecipeIngredient(TypedDict):
+    """Ингредиент рецепта"""
+    name: str
+    qty: float
+    unit: str
+    kcal: int
+    allergens: list | None
+    substitutes: list       # список RecipeSubstitute, может отсутствовать
+
+
+class Recipe(TypedDict):
+    """Рецепт из Markdown-файла: front-matter + шаги."""
+    id: str
+    title: str
+    source_url: str | None
+    cuisine: str | None
+    servings: int
+    minutes: int
+    allergens: list         # аллергены блюда целиком
+    tags: list
+    ingredients: list       # список RecipeIngredient
+    steps: list
+
+
 class Ingredient(TypedDict):
     name: str
     qty: float
     unit: str
-    price: int            # руб. на указанное количество
+    price: int
     kcal: int             # ккал на указанное количество
     allergens: list | None  # None = состав неизвестен, нужно проверить
     replaced_from: str | None
@@ -36,5 +67,5 @@ class TurnResult(TypedDict):
     dishes: list          # новые блюда для холста
     people: int
     banned: list
-    edit_all: str | None  # инструкция для всех блюд на холсте (нужно подтверждение)
-    memory_suggestion: dict | None  # {"key", "value"}: записать в память только после согласия
+    edit_all: str | None  # инструкция для всех блюд
+    memory_suggestion: dict | None  # запись в память после согласия

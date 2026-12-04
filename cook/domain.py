@@ -30,17 +30,30 @@ def _substitute(ingredient: dict, banned: set) -> dict:
     return ingredient
 
 
+def product_info(name: str) -> dict:
+    """Цена и данные товара во ВкусВилле для ингредиента.
+
+    TODO(ИИ): обращаться к MCP ВкусВилла (https://mcp.vkusvill.ru/, инструмент
+    vkusvill_products_search): найти товар по названию и вернуть его данные —
+    цену и всё остальное (xml_id, единицу, вес и т.п.). Сейчас заглушка:
+    товар не ищется, цена 0. Цену в рецепте больше не храним.
+    """
+    return {'name': name, 'price': 0, 'xml_id': None, 'unit': None}
+
+
 def build_dish(recipe: dict, people: int, banned=()) -> dict:
     banned = set(banned)
     k = people / recipe['servings']
     ingredients = []
     for raw in recipe['ingredients']:
         ing = _substitute(raw, banned)
+        # Цену даёт MCP ВкусВилла, а не рецепт (см. product_info).
+        product = product_info(ing['name'])
         ingredients.append({
             'name': ing['name'],
             'qty': round(ing['qty'] * k, 1),
             'unit': ing['unit'],
-            'price': round(ing['price'] * k),
+            'price': round(product['price'] * k),
             'kcal': round(ing['kcal'] * k),
             'allergens': ing.get('allergens'),
             'replaced_from': ing.get('replaced_from'),
