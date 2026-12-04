@@ -14,9 +14,10 @@ from cook.recipes import get_recipe, load_recipes
 
 logger = logging.getLogger('cook')
 
-MEAL_WORDS = (('завтрак', 'Завтрак'), ('обед', 'Обед'), ('ужин', 'Ужин'))
-DISH_WORDS = ('ужин', 'обед', 'завтрак', 'блюд', 'меню', 'приготов', 'предложи',
-              'хочу', 'ещё', 'еще', 'рецепт')
+# TODO(ИИ): словари приёмов пищи и слов-триггеров блюд — временные правила,
+# их заменит разбор запроса ИИ-агентом (см. cook/parsing.py).
+MEAL_WORDS: tuple = ()
+DISH_WORDS: tuple = ()
 
 
 def _pick_recipes(count, people, banned, exclude):
@@ -90,7 +91,8 @@ def run_turn(text: str, state: dict) -> dict:
         parts.append(f'Запомнил: {people} чел. Что приготовить?')
 
     if not parts:
-        parts.append('Попробуйте: «ужин на двоих», «меню на 3 дня без глютена», «на троих».')
+        # TODO(ИИ): подсказку для пустого ответа даёт ИИ-агент, а не шаблон.
+        pass
 
     result['reply'] = ' '.join(parts)
     logger.info('run_turn dishes=%s banned=%s', len(result['dishes']), len(banned))

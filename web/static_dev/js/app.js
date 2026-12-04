@@ -25,9 +25,8 @@
     const editForm = document.getElementById('edit-form');
     const editInput = document.getElementById('edit-input');
 
-    const ALLERGEN_LABELS = {
-        gluten: 'глютен', milk: 'молоко', eggs: 'яйца', fish: 'рыба', nuts: 'орехи', soy: 'соя',
-    };
+    // TODO(ИИ): подписи аллергенов приходят из справочника, а не из кода.
+    const ALLERGEN_LABELS = {};
     const PENDING_TITLES = {
         delete: 'Удалить блюда?',
         edit: 'Применить изменения?',
@@ -139,7 +138,7 @@
             }
             row.appendChild(name);
             row.appendChild(el('td', '', `${ing.qty} ${ing.unit}`));
-            row.appendChild(el('td', '', `${ing.price} ₽`));
+            row.appendChild(el('td', '', ing.price === null ? '—' : `${ing.price} ₽`));
             row.appendChild(el('td', '', String(ing.kcal)));
             const al = el('td', ing.allergens === null ? 'warn' : '', allergenText(ing.allergens));
             row.appendChild(al);
@@ -715,7 +714,7 @@
 
     data.messages.forEach((m) => addMessage(m.text, m.role === 'user' ? 'user' : 'bot'));
     if (!data.messages.length) {
-        addMessage('Привет! Скажите, на сколько человек и дней нужно меню, и есть ли аллергии.', 'bot');
+        // TODO(ИИ): приветствие и стартовую подсказку даёт ИИ-агент.
     }
     applyPanels();
     setZoom(Number(readStore(zoomKey, 1)) || 1);

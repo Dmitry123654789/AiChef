@@ -37,7 +37,7 @@ class Ingredient(TypedDict):
     name: str
     qty: float
     unit: str
-    price: int
+    price: int | None     # TODO(ИИ): цена из MCP ВкусВилла;
     kcal: int             # ккал на указанное количество
     allergens: list | None  # None = состав неизвестен, нужно проверить
     replaced_from: str | None

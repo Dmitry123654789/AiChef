@@ -41,6 +41,8 @@ def parse_days(text: str) -> int | None:
 
 def parse_allergen_words(text: str) -> set[str]:
     """Коды аллергенов, названных в тексте (без проверки триггеров)."""
+    # TODO(ИИ): основы слов приходят из справочника ALLERGENS, который сейчас
+    # пуст (см. cook/config.py). Пока возвращаем пустое множество.
     t = text.lower()
     return {code for code, (_, stems) in ALLERGENS.items() if any(s in t for s in stems)}
 

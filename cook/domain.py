@@ -30,15 +30,15 @@ def _substitute(ingredient: dict, banned: set) -> dict:
     return ingredient
 
 
-def product_info(name: str) -> dict:
+def product_info(name: str) -> dict | None:
     """Цена и данные товара во ВкусВилле для ингредиента.
 
     TODO(ИИ): обращаться к MCP ВкусВилла (https://mcp.vkusvill.ru/, инструмент
     vkusvill_products_search): найти товар по названию и вернуть его данные —
-    цену и всё остальное (xml_id, единицу, вес и т.п.). Сейчас заглушка:
-    товар не ищется, цена 0. Цену в рецепте больше не храним.
+    цену и всё остальное (xml_id, единицу, вес и т.п.). Тестовых данных не
+    подставляем: пока товар не найден — None.
     """
-    return {'name': name, 'price': 0, 'xml_id': None, 'unit': None}
+    return None
 
 
 def build_dish(recipe: dict, people: int, banned=()) -> dict:
@@ -48,12 +48,13 @@ def build_dish(recipe: dict, people: int, banned=()) -> dict:
     for raw in recipe['ingredients']:
         ing = _substitute(raw, banned)
         # Цену даёт MCP ВкусВилла, а не рецепт (см. product_info).
-        product = product_info(ing['name'])
+        product = product_info(ing['name']) or {}
+        price = product.get('price')
         ingredients.append({
             'name': ing['name'],
             'qty': round(ing['qty'] * k, 1),
             'unit': ing['unit'],
-            'price': round(product['price'] * k),
+            'price': round(price * k) if price is not None else None,
             'kcal': round(ing['kcal'] * k),
             'allergens': ing.get('allergens'),
             'replaced_from': ing.get('replaced_from'),
@@ -65,7 +66,7 @@ def build_dish(recipe: dict, people: int, banned=()) -> dict:
         'source_url': recipe.get('source_url'),
         'source_note': recipe.get('source_note'),
         'servings': people,
-        'cost': sum(i['price'] for i in ingredients),
+        'cost': sum(i['price'] for i in ingredients if i['price'] is not None),
         'calories_per_serving': round(kcal_total / people),
         'minutes': recipe['minutes'],
         'allergen_check': check_allergens(ingredients, banned),
