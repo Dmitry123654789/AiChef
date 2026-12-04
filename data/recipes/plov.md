@@ -1,22 +1,54 @@
 ---
+id: r005
 title: "Плов из баранины"
-source: "https://www.gastronom.ru/recipe/26556/plov-iz-baraniny"
+source_url: "https://www.gastronom.ru/recipe/26556/plov-iz-baraniny"
 cuisine: "узбекская"
 servings: 6
-time_minutes: 150
-potential_allergens: []
+minutes: 150
+allergens: []
+tags: ["второе блюдо", "обед", "ужин"]
+ingredients:
+  - name: "Мякоть баранины"
+    qty: 600
+    unit: "г"
+    kcal: 1600
+    allergens: []
+  - name: "Рис длиннозерный"
+    qty: 600
+    unit: "г"
+    kcal: 2100
+    allergens: []
+  - name: "Растительное масло"
+    qty: 200
+    unit: "мл"
+    kcal: 1800
+    allergens: []
+  - name: "Морковь"
+    qty: 5
+    unit: "шт."
+    kcal: 175
+    allergens: []
+  - name: "Лук репчатый"
+    qty: 2
+    unit: "шт."
+    kcal: 80
+    allergens: []
+  - name: "Чеснок"
+    qty: 2
+    unit: "головки"
+    kcal: 60
+    allergens: []
+  - name: "Перец острый"
+    qty: 1
+    unit: "стручок"
+    kcal: 20
+    allergens: []
+  - name: "Семена зиры"
+    qty: 1
+    unit: "ч. л."
+    kcal: 8
+    allergens: []
 ---
-
-## Ингредиенты
-- мякоть баранины – 600 г
-- рис длиннозерный – 600 г
-- растительное масло – 200 мл
-- морковь – 5 шт. (средние)
-- лук репчатый – 2 шт. (средние)
-- чеснок – 2 головки
-- перец острый – 1 стручок
-- семена зиры – 1 ч. л.
-- соль – по вкусу
 
 ## Рецепт
 1. Подготовьте рис для плова. Насыпьте его в миску и тщательно промойте холодной водой, меняя ее до тех пор, пока не станет прозрачной. Снова залейте очень холодной водой и оставьте минимум на 1 ч.

@@ -1,21 +1,58 @@
 ---
+id: r004
 title: "Ванильная панакота с ягодным соусом"
-source: "https://www.gastronom.ru/recipe/57342/vanilnaja-panakota-s-jagodnym-sousom"
+source_url: "https://www.gastronom.ru/recipe/57342/vanilnaja-panakota-s-jagodnym-sousom"
 cuisine: "итальянская"
 servings: 6
-time_minutes: 390
-potential_allergens: ["молоко"]
+minutes: 390
+allergens: ["milk"]
+tags: ["десерт"]
+ingredients:
+  - name: "Сливки 20%"
+    qty: 500
+    unit: "мл"
+    kcal: 1030
+    allergens: ["milk"]
+    substitutes:
+      - name: "Безлактозные сливки 20%"
+        kcal: 1030
+        allergens: []
+  - name: "Сахар"
+    qty: 100
+    unit: "г"
+    kcal: 400
+    allergens: []
+  - name: "Ванильный сахар"
+    qty: 10
+    unit: "г"
+    kcal: 40
+    allergens: []
+  - name: "Желатин"
+    qty: 10
+    unit: "г"
+    kcal: 35
+    allergens: []
+  - name: "Смесь летних ягод"
+    qty: 300
+    unit: "г"
+    kcal: 150
+    allergens: []
+  - name: "Мелкий сахар"
+    qty: 50
+    unit: "г"
+    kcal: 200
+    allergens: []
+  - name: "Лимонная цедра"
+    qty: 2
+    unit: "ч. л."
+    kcal: 4
+    allergens: []
+  - name: "Мята"
+    qty: 3
+    unit: "г"
+    kcal: 0.4
+    allergens: []
 ---
-
-## Ингредиенты
-- сливки 20% – 500 мл
-- сахар – 100 г
-- ванильный сахар – 10 г
-- желатин – 10 г
-- смесь летних ягод – 300 г
-- мелкий сахар – 50 г
-- тертая лимонная цедра – 2 ч. л.
-- листочки мяты – для украшения
 
 ## Рецепт
 1. Желатин замочите в небольшом количестве теплой или холодной воды (в зависимости от формы желатина) и оставьте набухать.

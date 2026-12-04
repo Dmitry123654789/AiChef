@@ -1,28 +1,83 @@
 ---
+id: r001
 title: "Кубанский борщ"
-source: "https://www.gastronom.ru/recipe/58015/kubanskij-borsch-test"
+source_url: "https://www.gastronom.ru/recipe/58015/kubanskij-borsch-test"
 cuisine: "русская"
 servings: 8
-time_minutes: 120
-potential_allergens: ["молоко"]
+minutes: 120
+allergens: ["milk"]
+tags: ["суп", "обед", "первое блюдо", "основное блюдо"]
+ingredients:
+  - name: "Свинина"
+    qty: 1000
+    unit: "г"
+    kcal: 2500
+    allergens: []
+  - name: "Картофель"
+    qty: 4
+    unit: "шт."
+    kcal: 320
+    allergens: []
+  - name: "Капуста белокочанная"
+    qty: 250
+    unit: "г"
+    kcal: 70
+    allergens: []
+  - name: "Лук репчатый"
+    qty: 2
+    unit: "шт."
+    kcal: 70
+    allergens: []
+  - name: "Морковь"
+    qty: 2
+    unit: "шт."
+    kcal: 60
+    allergens: []
+  - name: "Помидор"
+    qty: 2
+    unit: "шт."
+    kcal: 40
+    allergens: []
+  - name: "Свекла"
+    qty: 1
+    unit: "шт."
+    kcal: 100
+    allergens: []
+  - name: "Перец сладкий"
+    qty: 1
+    unit: "шт."
+    kcal: 40
+    allergens: []
+  - name: "Лавровый лист"
+    qty: 1
+    unit: "шт."
+    kcal: 0
+    allergens: []
+  - name: "Петрушка"
+    qty: 2
+    unit: "веточки"
+    kcal: 2
+    allergens: []
+  - name: "Укроп"
+    qty: 2
+    unit: "веточки"
+    kcal: 2
+    allergens: []
+  - name: "Растительное масло"
+    qty: 4
+    unit: "ст. л."
+    kcal: 480
+    allergens: []
+  - name: "Сметана"
+    qty: 200
+    unit: "г"
+    kcal: 400
+    allergens: ["milk"]
+    substitutes:
+      - name: "Сметана безлактозная"
+        kcal: 400
+        allergens: []
 ---
-
-## Ингредиенты
-- свинина – 1 кг
-- картофель – 4 шт.
-- капуста белокочанная – 250 г
-- лук репчатый – 2 шт.
-- морковь – 2 шт.
-- помидор – 2 шт.
-- свекла – 1 шт.
-- перец сладкий – 1 шт.
-- лавровый лист – 1 шт.
-- петрушка – 2 веточки
-- укроп – 2 веточки
-- растительное масло – 4 ст. л.
-- сметана – 200 г
-- соль — по вкусу
-- свежемолотый черный перец — по вкусу
 
 ## Рецепт
 1. В большую кастрюлю положите свинину, залейте 3 л холодной воды и доведите на сильном огне до кипения. Уменьшите нагрев до минимального и тщательно снимите пену. Добавьте лавровый лист, целую луковицу и морковь, посолите и варите под крышкой 1 ч, не допуская бурного кипения.

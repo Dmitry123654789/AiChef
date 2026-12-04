@@ -1,22 +1,57 @@
 ---
+id: r002
 title: "Спагетти карбонара с беконом и сливками"
-source: "https://www.gastronom.ru/recipe/17891/spagetti-karbonara-s-bekonom-i-slivkami"
+source_url: "https://www.gastronom.ru/recipe/17891/spagetti-karbonara-s-bekonom-i-slivkami"
 cuisine: "итальянская"
 servings: 5
-time_minutes: 15
-potential_allergens: ["молоко", "яйца", "глютен"]
+minutes: 15
+allergens: ["gluten", "milk", "eggs"]
+tags: ["паста", "ужин", "обед"]
+ingredients:
+  - name: "Спагетти"
+    qty: 400
+    unit: "г"
+    kcal: 1400
+    allergens: ["gluten"]
+    substitutes:
+      - name: "Безглютеновые спагетти"
+        kcal: 1400
+        allergens: []
+  - name: "Бекон"
+    qty: 335
+    unit: "г"
+    kcal: 1600
+    allergens: []
+  - name: "Чеснок"
+    qty: 2
+    unit: "зубч."
+    kcal: 8
+    allergens: []
+  - name: "Желтки"
+    qty: 4
+    unit: "шт."
+    kcal: 220
+    allergens: ["eggs"]
+  - name: "Сливки 23%"
+    qty: 225
+    unit: "мл"
+    kcal: 520
+    allergens: ["milk"]
+    substitutes:
+      - name: "Безлактозные сливки 23%"
+        kcal: 520
+        allergens: []
+  - name: "Сыр пармезан"
+    qty: 75
+    unit: "г"
+    kcal: 290
+    allergens: ["milk"]
+  - name: "Оливковое масло"
+    qty: 2
+    unit: "ст. л."
+    kcal: 240
+    allergens: []
 ---
-
-## Ингредиенты
-- спагетти – 400 г
-- бекон – 335 г
-- чеснок – 2 зубчика
-- желтки – 4 шт.
-- сливки 23% – 225 мл
-- сыр (пармезан) – 75 г
-- оливковое масло – 2 ст. л.
-- соль – по вкусу
-- свежемолотый черный перец – по вкусу
 
 ## Рецепт
 1. Для приготовления спагетти карбонара бекон нарежьте на кубики шириной 2 сантиметра. Чеснок очистите и мелко порубите. Твердый выдержанный сыр натрите на мелкой терке. 
