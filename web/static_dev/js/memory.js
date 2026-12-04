@@ -6,6 +6,7 @@
     const valueInput = document.getElementById('memory-value');
     let items = JSON.parse(document.getElementById('memory-data').textContent);
 
+    /** Перерисовывает список записей памяти. */
     function render() {
         list.innerHTML = '';
         if (!items.length) {

@@ -2,6 +2,8 @@ from django.db import models
 
 
 class Chat(models.Model):
+    """Чат: число человек и запрещённые аллергены."""
+
     title = models.CharField(max_length=120, default='Новый чат')
     people = models.PositiveSmallIntegerField(default=2)
     banned = models.JSONField(default=list, blank=True)  # коды аллергенов
@@ -12,10 +14,13 @@ class Chat(models.Model):
         ordering = ['-updated_at']
 
     def __str__(self):
+        """Возвращает название чата."""
         return self.title
 
 
 class Message(models.Model):
+    """Сообщение пользователя или агента."""
+
     ROLES = [('user', 'Пользователь'), ('assistant', 'Агент')]
 
     chat = models.ForeignKey(Chat, on_delete=models.CASCADE, related_name='messages')
@@ -28,6 +33,8 @@ class Message(models.Model):
 
 
 class CanvasItem(models.Model):
+    """Блок холста: блюдо или корзина."""
+
     KINDS = [('dish', 'Блюдо'), ('cart', 'Корзина')]
 
     chat = models.ForeignKey(Chat, on_delete=models.CASCADE, related_name='items')
@@ -43,6 +50,8 @@ class CanvasItem(models.Model):
 
 
 class PendingAction(models.Model):
+    """Действие, ожидающее подтверждения."""
+
     KINDS = [
         ('delete', 'Удаление блюд'),
         ('edit', 'Изменение блюд'),

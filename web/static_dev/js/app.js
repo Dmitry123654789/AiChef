@@ -42,6 +42,7 @@
     const opened = new Set();
     const SVG_NS = 'http://www.w3.org/2000/svg';
 
+    /** Читает значение из localStorage. */
     function readStore(key, fallback) {
         try {
             const raw = window.localStorage.getItem(key);
@@ -51,6 +52,7 @@
         }
     }
 
+    /** Записывает значение в localStorage. */
     function writeStore(key, value) {
         try {
             window.localStorage.setItem(key, JSON.stringify(value));
@@ -71,10 +73,12 @@
 
     // блок с открытым «Подробнее» всегда лежит выше остальных, чтобы панель не пряталась под ними
     const OPEN_LAYER = 100000;
+    /** Слой блока; блок с открытым «Подробнее» лежит выше остальных. */
     function zFor(id) {
         return (opened.has(id) ? OPEN_LAYER : 0) + (zMap[id] || 1);
     }
 
+    /** Поднимает блоки поверх остальных и запоминает порядок. */
     function bringToFront(ids) {
         ids.forEach((id) => {
             zTop += 1;
@@ -87,6 +91,7 @@
 
     // ---------- чат ----------
 
+    /** Добавляет сообщение в лог чата. */
     function addMessage(text, role) {
         log.appendChild(el('div', `msg msg--${role}`, text));
         log.scrollTop = log.scrollHeight;
@@ -94,16 +99,19 @@
 
     // ---------- представление блюда ----------
 
+    /** Текст об аллергенах блюда для панели «Подробнее». */
     function allergenText(allergens) {
         if (allergens === null) return 'нужно проверить';
         if (!allergens.length) return 'нет';
         return allergens.map((a) => ALLERGEN_LABELS[a] || a).join(', ');
     }
 
+    /** Маленькая метка с текстом. */
     function chip(kind, text) {
         return el('span', `chip chip--${kind}`, text);
     }
 
+    /** Бейдж проверки состава; null, если блюдо безопасно. */
     function statusBadge(check) {
         if (check.status === 'blocked') {
             return el('div', 'badge badge--bad', `Есть аллерген: ${check.contains.join(', ')}`);
@@ -114,6 +122,7 @@
         return null;
     }
 
+    /** Панель «Подробнее»: состав, шаги и источник блюда. */
     function buildDetails(dish) {
         const panel = el('div', 'details');
         panel.appendChild(el('h3', '', 'Состав'));
@@ -162,6 +171,7 @@
         return panel;
     }
 
+    /** Собирает карточку блюда. */
     function buildDishNode(item) {
         const dish = item.data;
         const node = el('div', 'item');
@@ -219,6 +229,7 @@
     }
 
     // Корзина не лежит на холсте: это панель, закреплённая справа
+    /** Рисует закреплённую панель корзины. */
     function renderCartPanel(cart) {
         cartPanel.innerHTML = '';
         const removedNames = (cart && cart.removed) || [];
@@ -304,6 +315,7 @@
 
     // ---------- перетаскивание блоков ----------
 
+    /** Включает перетаскивание блока (или выбранной группы) за заголовок. */
     function enableDrag(handle, item) {
         handle.addEventListener('pointerdown', (event) => {
             if (event.button !== 0) return;
@@ -385,6 +397,7 @@
 
     // Пока всё помещается, холст ровно с экран и полос прокрутки нет.
     // Если блок вышел за край, холст увеличивается, и его можно двигать.
+    /** Подгоняет размер холста под положение блоков. */
     function updateBoardSize() {
         let maxX = 0;
         let maxY = 0;
@@ -404,6 +417,7 @@
 
     // ---------- зум холста ----------
 
+    /** Меняет масштаб холста вокруг заданной точки. */
     function setZoom(next, clientX, clientY) {
         const rect = wrap.getBoundingClientRect();
         const px = clientX === undefined ? wrap.clientWidth / 2 : clientX - rect.left;
@@ -429,6 +443,7 @@
 
     // Связь как между нодами в Blender: из правого края блока в левый край следующего,
     // плавная кривая Безье с горизонтальными касательными, без провисания и узлов.
+    /** Кривая Безье между двумя соседними блюдами дня. */
     function ropePath(a, b) {
         const x1 = a.left + a.width;
         const y1 = a.top + a.height / 2;
@@ -441,6 +456,7 @@
         return path;
     }
 
+    /** Положение и размер блока. */
     function box(node) {
         return {
             left: parseFloat(node.style.left) || 0,
@@ -450,6 +466,7 @@
         };
     }
 
+    /** Перерисовывает связи между блюдами одного дня. */
     function drawRopes() {
         while (ropes.firstChild) ropes.removeChild(ropes.firstChild);
         const days = new Map();
@@ -469,6 +486,7 @@
 
     // ---------- выбор блоков и контекстное меню ----------
 
+    /** Синхронизирует галочки и подсветку выбранных блоков. */
     function syncSelection() {
         board.querySelectorAll('.item').forEach((node) => {
             const id = Number(node.dataset.id);
@@ -479,10 +497,12 @@
         });
     }
 
+    /** Скрывает контекстное меню. */
     function hideMenu() {
         menu.hidden = true;
     }
 
+    /** Показывает контекстное меню у курсора. */
     function showMenu(x, y) {
         menuInfo.textContent = `Выбрано блюд: ${selected.size}`;
         menu.hidden = false;
@@ -544,6 +564,7 @@
 
     const panels = readStore('aichef-panels', { history: true, chat: true });
 
+    /** Показывает или скрывает боковые панели и запоминает выбор. */
     function applyPanels() {
         sidebar.hidden = !panels.history;
         chatPanel.hidden = !panels.chat;
@@ -565,6 +586,7 @@
 
     // ---------- отрисовка холста ----------
 
+    /** Перерисовывает холст, корзину и окно подтверждения. */
     function render() {
         const ids = new Set(items.map((i) => i.id));
         Array.from(selected).forEach((id) => { if (!ids.has(id)) selected.delete(id); });
@@ -589,10 +611,12 @@
 
     // ---------- подтверждения ----------
 
+    /** Строка списка для окна подтверждения. */
     function line(text) {
         return el('li', '', text);
     }
 
+    /** Показывает окно подтверждения для первого ожидающего действия. */
     function showPending() {
         if (!pending.length) {
             currentPending = null;
@@ -621,6 +645,7 @@
         if (!confirmDialog.open) confirmDialog.showModal();
     }
 
+    /** Отправляет решение по ожидающему действию (confirm или reject). */
     async function resolvePending(action) {
         if (!currentPending) return;
         confirmAccept.disabled = true;
@@ -642,6 +667,7 @@
 
     // ---------- состояние ----------
 
+    /** Применяет ответ сервера: сообщение, название, блоки и подтверждения. */
     function applyState(payload) {
         if (payload.reply) addMessage(payload.reply, 'bot');
         if (payload.chat_title) {

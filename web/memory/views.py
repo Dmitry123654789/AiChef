@@ -9,10 +9,12 @@ from memory.models import MemoryItem
 
 
 def _items():
+    """Записи памяти в виде списка словарей."""
     return [{'id': m.id, 'key': m.key, 'value': m.value} for m in MemoryItem.objects.all()]
 
 
 def index(request):
+    """Страница памяти пользователя."""
     return render(request, 'memory/index.html', {
         'chats': Chat.objects.all(),
         'items': _items(),
@@ -21,6 +23,7 @@ def index(request):
 
 @require_POST
 def save(request):
+    """Создаёт или обновляет запись памяти."""
     try:
         payload = json.loads(request.body)
     except json.JSONDecodeError:
@@ -35,5 +38,6 @@ def save(request):
 
 @require_POST
 def delete(request, item_id):
+    """Удаляет запись памяти."""
     MemoryItem.objects.filter(pk=item_id).delete()
     return JsonResponse({'items': _items()})

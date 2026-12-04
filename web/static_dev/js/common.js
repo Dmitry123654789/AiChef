@@ -2,6 +2,7 @@
     const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
 
     // Все тексты вставляются через textContent: чужой HTML не исполняется
+    /** Создаёт элемент с классом и текстом (через textContent). */
     function el(tag, className, text) {
         const node = document.createElement(tag);
         if (className) node.className = className;
@@ -9,6 +10,7 @@
         return node;
     }
 
+    /** POST-запрос с JSON и CSRF; бросает ошибку, если сервер отказал. */
     async function postJson(url, body) {
         const response = await fetch(url, {
             method: 'POST',

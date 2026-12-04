@@ -14,13 +14,14 @@ logger = logging.getLogger('chat')
 
 MAX_MESSAGE_LENGTH = 1000
 MAX_INSTRUCTION_LENGTH = 200
-COL_WIDTH = 330    # ширина карточки + зазор под связь между блюдами
-ROW_HEIGHT = 240   # высота строки дня
+COL_WIDTH = 330
+ROW_HEIGHT = 240
 
 
 # ---------- вспомогательные функции ----------
 
 def _body(request):
+    """Разбирает JSON-тело запроса; None, если он некорректен."""
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
@@ -29,20 +30,24 @@ def _body(request):
 
 
 def _bad(message, status=400):
+    """Ответ с ошибкой в формате JSON."""
     return JsonResponse({'error': message}, status=status)
 
 
 def _item_dict(item):
+    """Блок холста в виде словаря для клиента."""
     return {'id': item.id, 'kind': item.kind, 'title': item.title,
             'x': item.x, 'y': item.y, 'data': item.data}
 
 
 def _pending_dict(pending):
+    """Ожидающее действие в виде словаря для клиента."""
     return {'id': pending.id, 'kind': pending.kind, 'text': pending.text,
             'summary': pending.payload.get('summary', [])}
 
 
 def _state(chat):
+    """Блоки холста и ожидающие действия чата."""
     return {
         'items': [_item_dict(i) for i in chat.items.all()],
         'pending': [_pending_dict(p) for p in chat.pending.filter(status='pending')],
@@ -50,15 +55,18 @@ def _state(chat):
 
 
 def _say(chat, text):
+    """Сохраняет ответ агента в чат."""
     Message.objects.create(chat=chat, role='assistant', text=text)
     chat.save(update_fields=['updated_at'])
 
 
 def _brief(dish):
+    """Краткие показатели блюда для сравнения «было → стало»."""
     return {k: dish[k] for k in ('title', 'servings', 'cost', 'calories_per_serving', 'minutes')}
 
 
 def _ids(payload):
+    """Список целых id из запроса (не более 50)."""
     raw = payload.get('ids')
     if not isinstance(raw, list):
         return []
@@ -78,6 +86,7 @@ def _slot(chat, dish):
 
 
 def _add_dish(chat, dish):
+    """Кладёт блюдо на холст в подходящее место."""
     x, y = _slot(chat, dish)
     CanvasItem.objects.create(chat=chat, kind='dish', title=dish['title'], data=dish, x=x, y=y)
 
@@ -127,6 +136,7 @@ def _create_edit(chat, items, instruction):
 
 
 def _remembered_banned():
+    """Запрещённые аллергены из памяти пользователя."""
     item = MemoryItem.objects.filter(key='allergies').first()
     return ai_bridge.allergen_codes(item.value) if item else []
 
@@ -134,6 +144,7 @@ def _remembered_banned():
 # ---------- страницы ----------
 
 def index(request):
+    """Открывает последний чат или создаёт новый."""
     chat = Chat.objects.first()
     if chat is None:
         chat = Chat.objects.create(banned=_remembered_banned())
@@ -142,17 +153,20 @@ def index(request):
 
 @require_POST
 def new_chat(request):
+    """Создаёт новый чат."""
     chat = Chat.objects.create(banned=_remembered_banned())
     return redirect('chat:page', chat_id=chat.id)
 
 
 @require_POST
 def delete_chat(request, chat_id):
+    """Удаляет чат."""
     get_object_or_404(Chat, pk=chat_id).delete()
     return redirect('chat:index')
 
 
 def chat_page(request, chat_id):
+    """Страница чата."""
     chat = get_object_or_404(Chat, pk=chat_id)
     page_data = {
         'chat_id': chat.id,
@@ -168,6 +182,7 @@ def chat_page(request, chat_id):
 
 @require_POST
 def api_message(request, chat_id):
+    """Обрабатывает сообщение пользователя через агента."""
     chat = get_object_or_404(Chat, pk=chat_id)
     payload = _body(request)
     text = str((payload or {}).get('message', '')).strip()[:MAX_MESSAGE_LENGTH]
@@ -218,6 +233,7 @@ def api_message(request, chat_id):
 
 @require_POST
 def api_move(request, chat_id):
+    """Сохраняет новые координаты блоков."""
     chat = get_object_or_404(Chat, pk=chat_id)
     payload = _body(request) or {}
     for move in (payload.get('moves') or [])[:50]:
@@ -231,6 +247,7 @@ def api_move(request, chat_id):
 
 @require_POST
 def api_delete_items(request, chat_id):
+    """Создаёт запрос на подтверждение удаления блюд."""
     chat = get_object_or_404(Chat, pk=chat_id)
     items = list(chat.items.filter(kind='dish', pk__in=_ids(_body(request) or {})))
     if not items:
@@ -246,6 +263,7 @@ def api_delete_items(request, chat_id):
 
 @require_POST
 def api_edit_items(request, chat_id):
+    """Создаёт запрос на подтверждение изменения блюд."""
     chat = get_object_or_404(Chat, pk=chat_id)
     payload = _body(request) or {}
     instruction = str(payload.get('instruction', '')).strip()[:MAX_INSTRUCTION_LENGTH]
@@ -261,6 +279,7 @@ def api_edit_items(request, chat_id):
 
 @require_POST
 def api_cart_link(request, chat_id):
+    """Создаёт запрос на подтверждение сборки корзины во ВкусВилле."""
     chat = get_object_or_404(Chat, pk=chat_id)
     cart = chat.items.filter(kind='cart').first()
     if cart is None or not cart.data.get('items'):
@@ -277,6 +296,7 @@ def api_cart_link(request, chat_id):
 
 @require_POST
 def api_cart_remove(request, chat_id):
+    """Убирает продукт из корзины."""
     chat = get_object_or_404(Chat, pk=chat_id)
     name = str((_body(request) or {}).get('name', '')).strip()[:160]
     cart = chat.items.filter(kind='cart').first()
@@ -291,12 +311,14 @@ def api_cart_remove(request, chat_id):
 
 @require_POST
 def api_cart_restore(request, chat_id):
+    """Возвращает все убранные продукты в корзину."""
     chat = get_object_or_404(Chat, pk=chat_id)
     _sync_cart(chat, [])
     return JsonResponse(_state(chat))
 
 
 def _execute(chat, pending):
+    """Выполняет подтверждённое действие и возвращает текст для чата."""
     payload = pending.payload
     if pending.kind == 'delete':
         chat.items.filter(kind='dish', pk__in=payload['item_ids']).delete()
@@ -338,6 +360,7 @@ def _execute(chat, pending):
 
 @require_POST
 def api_confirm(request, pending_id):
+    """Подтверждает действие и выполняет его."""
     pending = get_object_or_404(PendingAction, pk=pending_id, status='pending')
     chat = pending.chat
     with transaction.atomic():
@@ -350,6 +373,7 @@ def api_confirm(request, pending_id):
 
 @require_POST
 def api_reject(request, pending_id):
+    """Отклоняет действие."""
     pending = get_object_or_404(PendingAction, pk=pending_id, status='pending')
     chat = pending.chat
     pending.status = 'rejected'

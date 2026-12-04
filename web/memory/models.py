@@ -12,4 +12,5 @@ class MemoryItem(models.Model):
         ordering = ['key']
 
     def __str__(self):
+        """Возвращает запись в виде «ключ: значение»."""
         return f'{self.key}: {self.value}'
