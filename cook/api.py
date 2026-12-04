@@ -1,5 +1,8 @@
 """Единственный вход для сайта. Пока вместо LLM стоит правиловая заглушка.
 
+TODO(ИИ): здесь должен формироваться настоящий ответ агентов (интервьюер,
+планировщик, закупщик, критик, координатор). Сейчас — правила на демо-данных.
+
 Контракт: см. schemas.py. Состояние хранит сайт, cook работает без состояния.
 """
 import logging
@@ -40,6 +43,8 @@ def _dish_line(dish):
 
 
 def run_turn(text: str, state: dict) -> dict:
+    # TODO(ИИ): правиловая заглушка. Сюда должен прийти ответ ИИ-агента;
+    # формат результата — TurnResult из schemas.py, сигнатура не меняется.
     t = text.lower()
     people = parse_people(t)
     days = parse_days(t)
@@ -107,6 +112,8 @@ def _next_recipe(current_id, people, banned, exclude):
 
 def propose_edit(dish: dict, instruction: str, banned, exclude=()) -> dict:
     """Предлагает новый вариант блюда. Применяет его сайт только после подтверждения."""
+    # TODO(ИИ): свободную инструкцию («на троих», «замени») разбирает
+    # ИИ-агент, а не правила ниже.
     t = instruction.lower()
     people = parse_people(t)
     extra_banned = parse_banned(t)

@@ -1,3 +1,8 @@
+"""Загрузка рецептов из data/recipes/recipes.json.
+
+TODO(ИИ):  Заменить реальными рецептами
+и индексом RAG (ответы со ссылкой на источник и раздел).
+"""
 import json
 from functools import lru_cache
 
