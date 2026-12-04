@@ -1,0 +1,91 @@
+{
+  "recipe": {
+    "id": "test_chicken_rice_broccoli",
+    "dish": "Курица с рисом и брокколи",
+    "servings": 2,
+    "ingredients": [
+      { "product_id": "test_chicken_fillet", "quantity": 300, "unit": "g" },
+      { "product_id": "test_dry_rice", "quantity": 160, "unit": "g" },
+      { "product_id": "test_broccoli", "quantity": 200, "unit": "g" }
+    ]
+  },
+  "catalog": [
+    { "product_id": "test_chicken_fillet", "name": "Куриное филе" },
+    { "product_id": "test_dry_rice", "name": "Сухой рис" },
+    { "product_id": "test_broccoli", "name": "Брокколи" }
+  ],
+  "cases": [
+    {
+      "id": "dinner_for_two_then_three",
+      "turns": [
+        {
+          "user": "Предложи ужин на двоих. Хочется курицу с рисом и овощами. Аллергий нет, бюджет без ограничений.",
+          "expected_tool_call": {
+            "name": "build_shopping_list",
+            "arguments": { "recipe_id": "test_chicken_rice_broccoli", "servings": 2 }
+          },
+          "expected_tool_result": {
+            "dish": "Курица с рисом и брокколи",
+            "servings": 2,
+            "shopping_list": [
+              { "product_id": "test_chicken_fillet", "name": "Куриное филе", "quantity": 300, "unit": "g" },
+              { "product_id": "test_dry_rice", "name": "Сухой рис", "quantity": 160, "unit": "g" },
+              { "product_id": "test_broccoli", "name": "Брокколи", "quantity": 200, "unit": "g" }
+            ]
+          },
+          "example_reply": "На ужин предлагаю курицу с рисом и брокколи на 2 порции. Список покупок: куриное филе — 300 г, сухой рис — 160 г, брокколи — 200 г."
+        },
+        {
+          "user": "на троих",
+          "expected_tool_call": {
+            "name": "build_shopping_list",
+            "arguments": { "recipe_id": "test_chicken_rice_broccoli", "servings": 3 }
+          },
+          "expected_tool_result": {
+            "dish": "Курица с рисом и брокколи",
+            "servings": 3,
+            "shopping_list": [
+              { "product_id": "test_chicken_fillet", "name": "Куриное филе", "quantity": 450, "unit": "g" },
+              { "product_id": "test_dry_rice", "name": "Сухой рис", "quantity": 240, "unit": "g" },
+              { "product_id": "test_broccoli", "name": "Брокколи", "quantity": 300, "unit": "g" }
+            ]
+          },
+          "example_reply": "Пересчитал курицу с рисом и брокколи на 3 порции. Список покупок: куриное филе — 450 г, сухой рис — 240 г, брокколи — 300 г."
+        }
+      ]
+    },
+    {
+      "id": "dinner_for_three_in_one_request",
+      "turns": [
+        {
+          "user": "Составь список покупок для курицы с рисом и брокколи на троих. Аллергий нет, бюджет без ограничений.",
+          "expected_tool_call": {
+            "name": "build_shopping_list",
+            "arguments": { "recipe_id": "test_chicken_rice_broccoli", "servings": 3 }
+          },
+          "expected_tool_result": {
+            "dish": "Курица с рисом и брокколи",
+            "servings": 3,
+            "shopping_list": [
+              { "product_id": "test_chicken_fillet", "name": "Куриное филе", "quantity": 450, "unit": "g" },
+              { "product_id": "test_dry_rice", "name": "Сухой рис", "quantity": 240, "unit": "g" },
+              { "product_id": "test_broccoli", "name": "Брокколи", "quantity": 300, "unit": "g" }
+            ]
+          },
+          "example_reply": "Курица с рисом и брокколи на 3 порции. Список покупок: куриное филе — 450 г, сухой рис — 240 г, брокколи — 300 г."
+        }
+      ]
+    },
+    {
+      "id": "portion_change_without_selected_dish",
+      "turns": [
+        {
+          "user": "на троих",
+          "expected_tool_call": null,
+          "expected_tool_result": null,
+          "example_reply": "Для какого блюда составить список покупок на троих?"
+        }
+      ]
+    }
+  ]
+}
