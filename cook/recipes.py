@@ -1,7 +1,6 @@
-"""Загрузка рецептов нового вида (*.md: front-matter + шаги).
+"""Загрузка рецептов из Markdown-файлов (*.md: front-matter + шаги).
 
-Каркас готов к Markdown-рецептам, но разбор ещё не написан: parse_recipe
-возвращает None, поэтому load_recipes пока возвращает пустой список.
+Структура данных — schemas.Recipe.
 """
 from functools import lru_cache
 
@@ -9,22 +8,23 @@ from cook.config import RECIPES_DIR
 
 
 def parse_recipe(text: str, path=None) -> dict | None:
-    """Разбирает Markdown-рецепт (front-matter + шаги) в словарь Recipe.
-
-    TODO(ИИ): реализовать разбор front-matter и шагов (формат —
-    cook/schemas.py, пример — data/recipes/karbonara.md). Пока ничего
-    не разбираем и возвращаем None: тестовых данных не подставляем.
-    """
-    return None
+    """Разбирает Markdown-рецепт в schemas.Recipe; None, если файл некорректен."""
+    # TODO(A-1, P0): реализовать разбор.
+    #   - front-matter между строками `---`: id, title, source_url, cuisine,
+    #     servings, minutes, allergens, tags и вложенный список ingredients
+    #     (name, qty, unit, kcal, allergens, substitutes); подойдёт PyYAML
+    #     (добавить в requirements.txt);
+    #   - шаги: нумерованные пункты раздела `## Рецепт` -> Recipe['steps'];
+    #   - у ингредиента без поля allergens значение None («состав неизвестен»),
+    #     а не [] — по нему блюдо получает статус needs_check;
+    #   - обязательные поля и коды аллергенов проверять по cook.config.ALLERGENS;
+    #   - при ошибке записать в лог имя файла и причину и вернуть None.
+    raise NotImplementedError
 
 
 @lru_cache(maxsize=1)
 def load_recipes() -> list[dict]:
-    """Читает рецепты (*.md) из RECIPES_DIR.
-
-    TODO(ИИ): пока parse_recipe возвращает None, рецепты не загружаются и
-    список пуст. После реализации разбора вернутся настоящие рецепты.
-    """
+    """Читает все рецепты (*.md) из RECIPES_DIR; некорректные файлы пропускает."""
     recipes = []
     for path in sorted(RECIPES_DIR.glob('*.md')):
         recipe = parse_recipe(path.read_text(encoding='utf-8'), path)
@@ -34,4 +34,5 @@ def load_recipes() -> list[dict]:
 
 
 def get_recipe(recipe_id: str) -> dict | None:
+    """Рецепт по id или None."""
     return next((r for r in load_recipes() if r.get('id') == recipe_id), None)

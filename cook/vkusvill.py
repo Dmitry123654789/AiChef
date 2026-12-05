@@ -2,7 +2,22 @@
 
 Используются тулы: vkusvill_products_search (q, page, sort) и
 vkusvill_cart_link_create (products: [{xml_id, q}], до 20 позиций).
-Точные схемы смотрите командой: python scripts/check_vkusvill.py
+Точные схемы: python scripts/check_vkusvill.py
+
+Ошибки сети, протокола и тулов приводятся к VkusvillError с текстом для пользователя.
+
+TODO(B-9, P1): имена параметров и формат ответов не проверены вживую — сверить
+  со схемами из scripts/check_vkusvill.py и поправить search_product и
+  create_cart_link. Дальше по порядку:
+  1. search_product должен возвращать несколько кандидатов с xml_id, ценой,
+     единицей, весом и признаком наличия (закупщику нужны запасные варианты
+     и замены, см. B-6), а не только первый товар.
+  2. Поиск для всех ингредиентов выполнять в одной MCP-сессии (сейчас
+     каждый вызов открывает новую).
+  3. create_cart_link должен брать xml_id и количество из корзины
+     (CartItem.xml_id, ставит закупщик) и не искать товары заново.
+  4. Сценарий защиты «товар закончился»: передавать наличие закупщику,
+     а не терять позицию молча (not_found).
 """
 import asyncio
 import json
@@ -12,7 +27,7 @@ import re
 from cook.config import (VKUSVILL_ENABLED, VKUSVILL_MAX_ITEMS, VKUSVILL_MCP_URL,
                          VKUSVILL_TIMEOUT)
 
-logger = logging.getLogger('chef.vkusvill')
+logger = logging.getLogger('cook.vkusvill')
 
 _LINK_RE = re.compile(r'https://vkusvill\.ru/\?share_basket=\d+')
 

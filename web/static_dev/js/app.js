@@ -25,8 +25,7 @@
     const editForm = document.getElementById('edit-form');
     const editInput = document.getElementById('edit-input');
 
-    // TODO(ИИ): подписи аллергенов приходят из справочника, а не из кода.
-    const ALLERGEN_LABELS = {};
+    const ALLERGEN_LABELS = data.allergen_labels;
     const PENDING_TITLES = {
         delete: 'Удалить блюда?',
         edit: 'Применить изменения?',
@@ -90,6 +89,10 @@
 
     // ---------- чат ----------
 
+    // TODO(C-2, P1): под ответом агента показывать источники (название, раздел,
+    //   ссылка) отдельным блоком: требование ТЗ «просмотр источников ответа».
+    //   Для этого в TurnResult появится поле sources (формат согласовать с B-2),
+    //   сервер сохранит его вместе с Message и отдаст в page_data.messages.
     /** Добавляет сообщение в лог чата. */
     function addMessage(text, role) {
         log.appendChild(el('div', `msg msg--${role}`, text));
@@ -103,6 +106,11 @@
         if (allergens === null) return 'нужно проверить';
         if (!allergens.length) return 'нет';
         return allergens.map((a) => ALLERGEN_LABELS[a] || a).join(', ');
+    }
+
+    /** Сумма в рублях; прочерк, если цена ещё неизвестна. */
+    function money(value) {
+        return value === null || value === undefined ? '—' : `${value} ₽`;
     }
 
     /** Маленькая метка с текстом. */
@@ -138,7 +146,7 @@
             }
             row.appendChild(name);
             row.appendChild(el('td', '', `${ing.qty} ${ing.unit}`));
-            row.appendChild(el('td', '', ing.price === null ? '—' : `${ing.price} ₽`));
+            row.appendChild(el('td', '', money(ing.price)));
             row.appendChild(el('td', '', String(ing.kcal)));
             const al = el('td', ing.allergens === null ? 'warn' : '', allergenText(ing.allergens));
             row.appendChild(al);
@@ -146,8 +154,8 @@
         });
         panel.appendChild(table);
 
-        panel.appendChild(el('p', 'note',
-            `Итого ${dish.cost} ₽, ${dish.cost && dish.servings ? Math.round(dish.cost / dish.servings) : 0} ₽ на порцию.`));
+        const perServing = dish.cost === null ? null : Math.round(dish.cost / dish.servings);
+        panel.appendChild(el('p', 'note', `Итого ${money(dish.cost)}, ${money(perServing)} на порцию.`));
 
         if (dish.steps && dish.steps.length) {
             panel.appendChild(el('h3', '', 'Приготовление'));
@@ -199,7 +207,7 @@
         }
 
         const chips = el('div', 'chips');
-        chips.appendChild(chip('cost', `${dish.cost} ₽`));
+        chips.appendChild(chip('cost', money(dish.cost)));
         chips.appendChild(chip('kcal', `${dish.calories_per_serving} ккал/порц.`));
         chips.appendChild(chip('time', `${dish.minutes} мин`));
         chips.appendChild(chip('people', `${dish.servings} порц.`));
@@ -243,7 +251,7 @@
         cart.items.forEach((i) => {
             const row = el('div', 'row');
             row.appendChild(el('span', `row__name${i.allergens === null ? ' warn' : ''}`, `${i.name}, ${i.qty} ${i.unit}`));
-            row.appendChild(el('span', '', `${i.price} ₽`));
+            row.appendChild(el('span', '', money(i.price)));
             const remove = el('button', 'row__x', '×');
             remove.type = 'button';
             remove.title = 'Убрать из корзины';
@@ -262,7 +270,7 @@
 
         const total = el('div', 'row row--total');
         total.appendChild(el('span', '', 'Итого'));
-        total.appendChild(el('span', '', `${cart.total} ₽`));
+        total.appendChild(el('span', '', money(cart.total)));
         cartPanel.appendChild(total);
 
         if (!cart.items.length) {
@@ -633,7 +641,7 @@
             p.summary.forEach((s) => {
                 ul.appendChild(line(`${s.title}: ${s.before.servings} → ${s.after.servings} порц.`
                     + (s.after.title !== s.before.title ? `, теперь «${s.after.title}»` : '')));
-                ul.appendChild(line(`Стоимость: ${s.before.cost} → ${s.after.cost} ₽`));
+                ul.appendChild(line(`Стоимость: ${money(s.before.cost)} → ${money(s.after.cost)}`));
                 ul.appendChild(line(`Калории: ${s.before.calories_per_serving} → ${s.after.calories_per_serving} ккал/порц.`));
                 ul.appendChild(line(`Время: ${s.before.minutes} → ${s.after.minutes} мин`));
             });
@@ -713,9 +721,6 @@
     // ---------- старт ----------
 
     data.messages.forEach((m) => addMessage(m.text, m.role === 'user' ? 'user' : 'bot'));
-    if (!data.messages.length) {
-        // TODO(ИИ): приветствие и стартовую подсказку даёт ИИ-агент.
-    }
     applyPanels();
     setZoom(Number(readStore(zoomKey, 1)) || 1);
     render();

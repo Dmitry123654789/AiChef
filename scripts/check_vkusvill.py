@@ -1,4 +1,4 @@
-"""Печатает список тулов ВкусВилла и их схемы, чтобы сверить chef/vkusvill.py."""
+"""Печатает список тулов ВкусВилла и их схемы, чтобы сверить cook/vkusvill.py."""
 import json
 import sys
 from pathlib import Path

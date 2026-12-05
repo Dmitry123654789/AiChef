@@ -118,7 +118,12 @@ def _create_edit(chat, items, instruction):
     changes, summary, failures = [], [], []
     for item in items:
         others = [r for r in dish_ids if r != item.data['recipe_id']]
-        result = ai_bridge.propose_edit(item.data, instruction, chat.banned, others)
+        try:
+            result = ai_bridge.propose_edit(item.data, instruction, chat.banned, others)
+        except Exception:
+            logger.exception('propose_edit failed')
+            failures.append(f'Не удалось подготовить изменение для «{item.title}».')
+            continue
         if not result['ok']:
             failures.append(result['message'])
             continue
@@ -135,26 +140,20 @@ def _create_edit(chat, items, instruction):
     return pending, failures
 
 
-def _remembered_banned():
-    """Запрещённые аллергены из памяти пользователя."""
-    item = MemoryItem.objects.filter(key='allergies').first()
-    return ai_bridge.allergen_codes(item.value) if item else []
-
-
 # ---------- страницы ----------
 
 def index(request):
     """Открывает последний чат или создаёт новый."""
     chat = Chat.objects.first()
     if chat is None:
-        chat = Chat.objects.create(banned=_remembered_banned())
+        chat = Chat.objects.create()
     return redirect('chat:page', chat_id=chat.id)
 
 
 @require_POST
 def new_chat(request):
     """Создаёт новый чат."""
-    chat = Chat.objects.create(banned=_remembered_banned())
+    chat = Chat.objects.create()
     return redirect('chat:page', chat_id=chat.id)
 
 
@@ -172,6 +171,7 @@ def chat_page(request, chat_id):
         'chat_id': chat.id,
         'messages': [{'role': m.role, 'text': m.text} for m in chat.messages.all()],
         'state': _state(chat),
+        'allergen_labels': ai_bridge.allergen_labels(),
     }
     return render(request, 'chat/index.html', {
         'chats': Chat.objects.all(), 'chat': chat, 'page_data': page_data,
@@ -215,8 +215,8 @@ def api_message(request, chat_id):
 
     reply = result['reply']
     if result['edit_all']:
-        pending, failures = _create_edit(chat, list(chat.items.filter(kind='dish')),
-                                         result['edit_all'])
+        _, failures = _create_edit(chat, list(chat.items.filter(kind='dish')),
+                                   result['edit_all'])
         if failures:
             reply += ' ' + ' '.join(failures)
     if result['memory_suggestion']:
@@ -270,7 +270,7 @@ def api_edit_items(request, chat_id):
     items = list(chat.items.filter(kind='dish', pk__in=_ids(payload)))
     if not items or not instruction:
         return _bad('Выберите блюда и опишите, что изменить')
-    pending, failures = _create_edit(chat, items, instruction)
+    _, failures = _create_edit(chat, items, instruction)
     reply = ' '.join(failures)
     if reply:
         _say(chat, reply)
@@ -334,12 +334,8 @@ def _execute(chat, pending):
         _sync_cart(chat)
         return 'Изменения применены, корзина пересчитана.'
     if pending.kind == 'memory_write':
-        key = payload['key']
-        value = payload['value']
-        current = MemoryItem.objects.filter(key=key).first()
-        if key == 'allergies' and current:
-            value = ai_bridge.merge_allergies(current.value, value)
-        MemoryItem.objects.update_or_create(key=key, defaults={'value': value})
+        MemoryItem.objects.update_or_create(
+            key=payload['key'], defaults={'value': payload['value']})
         return 'Запомнил. Посмотреть и изменить можно на странице «Память».'
     if pending.kind == 'cart_link':
         cart = chat.items.filter(kind='cart').first()

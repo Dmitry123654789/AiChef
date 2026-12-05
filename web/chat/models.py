@@ -2,7 +2,16 @@ from django.db import models
 
 
 class Chat(models.Model):
-    """Чат: число человек и запрещённые аллергены."""
+    """Чат: число человек и запрещённые аллергены.
+
+    TODO(C-1, P0): хранить профиль целиком. Агент «Профиль» (cook/schemas.py,
+      Profile) возвращает ещё бюджет, число дней, приёмы пищи и предпочтения,
+      а здесь есть только people и banned: остальное теряется между ходами,
+      и «Проверка» не сможет сверять меню с бюджетом. Добавить
+      profile = JSONField, миграцию 0002, передавать его в состояние
+      (web/chat/ai_bridge.py, ChatState) и сохранять из ответа в api_message.
+      Поле profile в ChatState и TurnResult добавляется вместе с B-4.
+    """
 
     title = models.CharField(max_length=120, default='Новый чат')
     people = models.PositiveSmallIntegerField(default=2)
