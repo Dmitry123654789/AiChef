@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Память · AiChef{% endblock %}
+
+{% block content %}
+<div class="layout layout--memory">
+    {% include 'chat/_sidebar.html' %}
+    <main class="memory">
+        <h1>Память</h1>
+        <p class="hint">Сведения, которые AiChef использует во всех чатах. Записываются только
+            с вашего согласия. Здесь их можно изменить и удалить.</p>
+        <ul id="memory-list" class="memory__list"></ul>
+        <form id="memory-form" class="memory__form">
+            <input id="memory-key" type="text" maxlength="60" placeholder="Название, например allergies" required>
+            <input id="memory-value" type="text" maxlength="500" placeholder="Значение, например глютен, молоко" required>
+            <button type="submit" class="btn">Сохранить</button>
+        </form>
+    </main>
+</div>
+{{ items|json_script:"memory-data" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/common.js' %}?v={{ ASSET_VERSION }}"></script>
+<script src="{% static 'js/memory.js' %}?v={{ ASSET_VERSION }}"></script>
+{% endblock %}

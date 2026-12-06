@@ -1,6 +1,3 @@
-cook - полностью под работу с агентоми и mcp
-data/recipes - документы для RAG
-
 ## Первый ужин через терминал
 
 Чат использует Yandex AI Studio через OpenAI SDK. Модель читает историю диалога
@@ -37,3 +34,8 @@ Set-Location 'C:\Users\tchel\Desktop\Codex\shef\aishef'
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m pytest
 ```
+
+## Схема
+
+![схема?](AiChef.png)
+
