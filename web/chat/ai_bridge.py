@@ -15,8 +15,7 @@ def ask(chat, text, dishes):
     cook только предлагает (memory_suggestion), сохраняет сайт после подтверждения.
     """
     state = {
-        'people': chat.people,
-        'banned': chat.banned,
+        'profile': chat.profile,
         'dishes': dishes,
         'memory': {m.key: m.value for m in MemoryItem.objects.all()},
     }

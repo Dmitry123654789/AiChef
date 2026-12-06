@@ -119,7 +119,7 @@ def _create_edit(chat, items, instruction):
     for item in items:
         others = [r for r in dish_ids if r != item.data['recipe_id']]
         try:
-            result = ai_bridge.propose_edit(item.data, instruction, chat.banned, others)
+            result = ai_bridge.propose_edit(item.data, instruction, chat.profile.get('banned', []), others)
         except Exception:
             logger.exception('propose_edit failed')
             failures.append(f'Не удалось подготовить изменение для «{item.title}».')
@@ -199,8 +199,7 @@ def api_message(request, chat_id):
         _say(chat, reply)
         return JsonResponse({'reply': reply, **_state(chat)})
 
-    chat.people = result['people']
-    chat.banned = result['banned']
+    chat.profile = result['profile']
     if chat.title == 'Новый чат':
         chat.title = text[:60]
     chat.save()

@@ -132,8 +132,7 @@ class CheckVerdict(TypedDict):
 
 class ChatState(TypedDict):
     """Состояние чата, которое сайт передаёт в cook.api.run_turn."""
-    people: int
-    banned: list
+    profile: dict
     dishes: list           # блюда, уже лежащие на холсте
     memory: dict           # память пользователя: {ключ: значение}
 
@@ -141,7 +140,6 @@ class ChatState(TypedDict):
 class TurnResult(TypedDict):
     reply: str
     dishes: list           # только новые блюда для холста
-    people: int
-    banned: list
+    profile: Profile
     edit_all: str | None   # инструкция для всех блюд на холсте (после смены профиля)
     memory_suggestion: dict | None  # {'key', 'value'}: запись в память, только после согласия
