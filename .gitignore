@@ -3,6 +3,8 @@
 static/
 media/
 send_mail/
+AGENTS.md
+tz.md
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
