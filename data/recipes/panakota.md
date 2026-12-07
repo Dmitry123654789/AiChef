@@ -50,7 +50,7 @@ ingredients:
   - name: "Мята"
     qty: 3
     unit: "г"
-    kcal: 0.4
+    kcal: 1
     allergens: []
 ---
 
