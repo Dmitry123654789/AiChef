@@ -13,7 +13,7 @@
 ```powershell
 Set-Location 'C:\Users\tchel\Desktop\Codex\shef\aishef'
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m cook.cli
+.\.venv\Scripts\python.exe -m cook.pipeline
 ```
 
 В одном сеансе отправь две реплики:

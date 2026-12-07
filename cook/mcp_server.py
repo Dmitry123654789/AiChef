@@ -1,18 +1,18 @@
-"""Собственный MCP-сервер AiChef"""
+"""Собственный MCP-сервер AiChef (требование ТЗ: минимум один инструмент)."""
 from typing import Annotated, Any
 
 from mcp.server.fastmcp import FastMCP
 from pydantic import Field
 
-from cook.shopping import TOOL_NAME, build_shopping_list
+from cook.domain import build_shopping_list
 
-# TODO(B-10, P1): реализовать сервер на пакете mcp (FastMCP) с минимум одним
-#   инструментом, который есть смысл вызывать агенту, например
-#   check_allergens(ingredients, banned) поверх cook.domain.check_allergens
-#   или search_recipes(query) поверх cook.rag.search. Агент должен реально
-#   вызывать его через MCP-клиент в конвейере, а не напрямую функцией;
-#   описать запуск в README и проверить скриптом по образцу
-#   scripts/check_vkusvill.py.
+TOOL_NAME = "build_shopping_list"
+
+# TODO(B-10, P1): инструмент build_shopping_list работает на тестовом каталоге
+#   (data/mcp_dinner_cases.json). Подключить его к рецептам из cook/recipes.py или
+#   добавить инструмент поверх cook.domain.check_allergens / cook.rag.search, чтобы
+#   агент в конвейере (cook/pipeline.py) вызывал его на реальных данных; описать
+#   запуск в README и проверить скриптом по образцу scripts/check_vkusvill.py.
 
 mcp = FastMCP("aishef")
 
@@ -26,5 +26,10 @@ def shopping_list(
     return build_shopping_list(recipe_id, servings)
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Запускает MCP-сервер с инструментами AiChef (stdio)."""
     mcp.run(transport="stdio")
+
+
+if __name__ == "__main__":
+    main()

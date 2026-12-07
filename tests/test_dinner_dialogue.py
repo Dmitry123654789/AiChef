@@ -6,9 +6,10 @@ from unittest.mock import AsyncMock
 from openai.types.chat import ChatCompletion
 import pytest
 
-from cook.cli import connect_shopping_tool
-from cook.dialogue import DialogueError, DinnerDialogue
-from cook.shopping import load_dinner_fixture
+from cook.agents.buyer import connect_shopping_tool
+from cook.domain import load_dinner_fixture
+from cook.llm import DialogueError
+from cook.pipeline import DinnerDialogue
 
 
 def completion(*, content=None, call=None, finish_reason="stop"):

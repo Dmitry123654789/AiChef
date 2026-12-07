@@ -1,7 +1,3 @@
-import re
-from pathlib import Path
-import yaml
-
 """RAG по рецептам и справочным документам: индекс и поиск с источником и разделом."""
 from cook.schemas import RecipeHit
 
@@ -22,13 +18,3 @@ def search(query: str, banned=(), limit: int = 5) -> list[RecipeHit]:
     #   при нулевом результате пустой список — планировщик (B-5) честно скажет
     #   пользователю, что данных нет.
     raise NotImplementedError
-
-def load_recipe_yaml(path: str | Path) -> dict:
-    text = Path(path).read_text(encoding="utf-8")
-    m = re.match(r"^---\s*\n(.*?)\n---\s*\n(.*)$", text, re.S)
-    if not m:
-        raise ValueError(f"{path}: нет YAML frontmatter")
-    meta = yaml.safe_load(m.group(1))
-    body = m.group(2)
-    steps = [s.strip() for s in re.findall(r"^\d+\.\s+(.*)$", body, re.M)]
-    return {**meta, "steps": steps}

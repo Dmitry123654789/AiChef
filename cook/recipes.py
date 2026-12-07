@@ -2,24 +2,73 @@
 
 Структура данных — schemas.Recipe.
 """
+import logging
+import re
 from functools import lru_cache
+from pathlib import Path
 
-from cook.config import RECIPES_DIR
+import yaml
+
+from cook.config import ALLERGENS, RECIPES_DIR
+
+logger = logging.getLogger('cook.recipes')
+
+_FRONT_MATTER = re.compile(r"^---\s*\n(.*?)\n---\s*\n(.*)$", re.S)
+_RECIPE_SECTION = re.compile(r"^##\s+Рецепт\s*$(.*?)(?=^##\s|\Z)", re.S | re.M)
+_STEP = re.compile(r"^\d+\.\s+(.*)$", re.M)
+_REQUIRED = ('id', 'title', 'servings', 'minutes', 'ingredients')
+
+
+def _unknown_codes(allergens) -> list:
+    """Коды, которых нет в cook.config.ALLERGENS; None (состав неизвестен) ошибкой не считается."""
+    if allergens is None:
+        return []
+    if not isinstance(allergens, list):
+        return [allergens]
+    return [code for code in allergens if code not in ALLERGENS]
 
 
 def parse_recipe(text: str, path=None) -> dict | None:
     """Разбирает Markdown-рецепт в schemas.Recipe; None, если файл некорректен."""
-    # TODO(A-1, P0): реализовать разбор.
-    #   - front-matter между строками `---`: id, title, source_url, cuisine,
-    #     servings, minutes, allergens, tags и вложенный список ingredients
-    #     (name, qty, unit, kcal, allergens, substitutes); подойдёт PyYAML
-    #     (добавить в requirements.txt);
-    #   - шаги: нумерованные пункты раздела `## Рецепт` -> Recipe['steps'];
-    #   - у ингредиента без поля allergens значение None («состав неизвестен»),
-    #     а не [] — по нему блюдо получает статус needs_check;
-    #   - обязательные поля и коды аллергенов проверять по cook.config.ALLERGENS;
-    #   - при ошибке записать в лог имя файла и причину и вернуть None.
-    raise NotImplementedError
+    name = Path(path).name if path else '<text>'
+
+    match = _FRONT_MATTER.match(text)
+    if not match:
+        logger.warning('%s: нет YAML front-matter', name)
+        return None
+    try:
+        meta = yaml.safe_load(match.group(1))
+    except yaml.YAMLError as exc:
+        logger.warning('%s: некорректный YAML: %s', name, exc)
+        return None
+    if not isinstance(meta, dict):
+        logger.warning('%s: front-matter не является словарём', name)
+        return None
+
+    missing = [key for key in _REQUIRED if not meta.get(key)]
+    if missing:
+        logger.warning('%s: нет обязательных полей: %s', name, ', '.join(missing))
+        return None
+
+    meta.setdefault('allergens', [])
+    meta.setdefault('tags', [])
+    bad = _unknown_codes(meta['allergens'])
+    for ing in meta['ingredients']:
+        # нет поля allergens -> None: состав неизвестен, блюдо получит статус needs_check
+        ing.setdefault('allergens', None)
+        ing.setdefault('substitutes', [])
+        bad += _unknown_codes(ing['allergens'])
+        for sub in ing['substitutes']:
+            sub.setdefault('allergens', None)
+            bad += _unknown_codes(sub['allergens'])
+    if bad:
+        logger.warning('%s: неизвестные коды аллергенов: %s', name, ', '.join(map(str, bad)))
+        return None
+
+    body = match.group(2)
+    section = _RECIPE_SECTION.search(body)
+    steps = [s.strip() for s in _STEP.findall(section.group(1) if section else body)]
+    return {**meta, 'steps': steps}
 
 
 @lru_cache(maxsize=1)
