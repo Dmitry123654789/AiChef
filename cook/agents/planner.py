@@ -5,7 +5,7 @@ from cook.schemas import Menu, Profile
 def plan_menu(profile: Profile, comment: str | None = None, previous: Menu | None = None) -> Menu:
     """Меню по профилю; comment — замечание Проверки, previous — меню, которое нужно исправить."""
     # TODO(B-5, P0): реализовать планирование.
-    #   - кандидатов брать из cook/rag.search (рецепты с источником и разделом),
+    #   - кандидатов брать из cook/rag.search_recipe (рецепты с источником и разделом),
     #     блюдо собирать через cook.domain.build_dish(recipe, people, banned):
     #     пересчёт порций и замены аллергенов делает код, а не модель;
     #   - раскладка: profile['days'] дней x profile['meals'] приёмов пищи, в каждом

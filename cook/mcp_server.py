@@ -10,7 +10,7 @@ TOOL_NAME = "build_shopping_list"
 
 # TODO(B-10, P1): инструмент build_shopping_list работает на тестовом каталоге
 #   (data/mcp_dinner_cases.json). Подключить его к рецептам из cook/recipes.py или
-#   добавить инструмент поверх cook.domain.check_allergens / cook.rag.search, чтобы
+#   добавить инструмент поверх cook.domain.check_allergens / cook.rag.search_recipe, чтобы
 #   агент в конвейере (cook/pipeline.py) вызывал его на реальных данных; описать
 #   запуск в README и проверить скриптом по образцу scripts/check_vkusvill.py.
 
