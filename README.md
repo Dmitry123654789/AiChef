@@ -11,8 +11,8 @@
 Из PowerShell установи зависимости и запусти чат:
 
 ```powershell
-Set-Location 'C:\Users\tchel\Desktop\Codex\shef\aishef'
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+cd aishef
+.\.venv\Scripts\python.exe -m pip install -r requirements/prod.txt
 .\.venv\Scripts\python.exe -m cook.pipeline
 ```
 
@@ -31,7 +31,7 @@ Set-Location 'C:\Users\tchel\Desktop\Codex\shef\aishef'
 Ответы модели подставляются из сценария, ключ Yandex для проверки не требуется.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements/dev.txt
 .\.venv\Scripts\python.exe -m pytest
 ```
 
