@@ -5,70 +5,128 @@
 import logging
 import re
 from functools import lru_cache
-from pathlib import Path
 
 import yaml
 
 from cook.config import ALLERGENS, RECIPES_DIR
 
-logger = logging.getLogger('cook.recipes')
+logger = logging.getLogger(__name__)
 
-_FRONT_MATTER = re.compile(r"^---\s*\n(.*?)\n---\s*\n(.*)$", re.S)
-_RECIPE_SECTION = re.compile(r"^##\s+Рецепт\s*$(.*?)(?=^##\s|\Z)", re.S | re.M)
-_STEP = re.compile(r"^\d+\.\s+(.*)$", re.M)
-_REQUIRED = ('id', 'title', 'servings', 'minutes', 'ingredients')
+# Front-matter между строками `---` и тело документа.
+_FRONT_MATTER_RE = re.compile(r'^---\s*\n(.*?)\n---\s*\n(.*)$', re.S)
+# Раздел с шагами: `## Рецепт` до следующего `## ` или конца документа.
+_SECTION_RE = re.compile(r'^##\s+Рецепт\s*$(.*?)(?=^##\s|\Z)', re.M | re.S)
+# Нумерованные пункты (шаги).
+_STEP_RE = re.compile(r'^\s*\d+\.\s+(.*)$', re.M)
+
+# Обязательные поля рецепта.
+_REQUIRED_FIELDS = ('id', 'title', 'servings', 'minutes', 'ingredients')
+# Обязательные поля ингредиента.
+_REQUIRED_INGREDIENT_FIELDS = ('name', 'qty', 'unit', 'kcal')
 
 
-def _unknown_codes(allergens) -> list:
-    """Коды, которых нет в cook.config.ALLERGENS; None (состав неизвестен) ошибкой не считается."""
-    if allergens is None:
-        return []
-    if not isinstance(allergens, list):
-        return [allergens]
-    return [code for code in allergens if code not in ALLERGENS]
+def _extract_steps(body: str) -> list[str]:
+    """Нумерованные пункты раздела `## Рецепт` (или всего тела, если раздела нет)."""
+    match = _SECTION_RE.search(body)
+    section = match.group(1) if match else body
+    return [step.strip() for step in _STEP_RE.findall(section) if step.strip()]
+
+
+def _check_allergens_code(value, where: str) -> list | None:
+    """Проверяет список кодов аллергенов; None оставляет как есть («неизвестно»)."""
+    if value is None:
+        return None
+    if not isinstance(value, list):
+        raise ValueError(f'{where}: allergens должен быть списком или null')
+    unknown = [code for code in value if code not in ALLERGENS]
+    if unknown:
+        raise ValueError(f'{where}: неизвестные коды аллергенов {unknown}')
+    return value
+
+
+def _normalize_substitute(raw, where: str) -> dict:
+    """Приводит замену ингредиента к schemas.RecipeSubstitute."""
+    if not isinstance(raw, dict):
+        raise ValueError(f'{where}: замена должна быть словарём')
+    if not raw.get('name') or 'kcal' not in raw:
+        raise ValueError(f'{where}: у замены обязательны name и kcal')
+    return {
+        'name': str(raw['name']),
+        'kcal': raw['kcal'],
+        'allergens': _check_allergens_code(raw.get('allergens'), where),
+    }
+
+
+def _normalize_ingredient(raw, where: str) -> dict:
+    """Приводит ингредиент к schemas.RecipeIngredient."""
+    if not isinstance(raw, dict):
+        raise ValueError(f'{where}: ингредиент должен быть словарём')
+    missing = [field for field in _REQUIRED_INGREDIENT_FIELDS if field not in raw]
+    if missing:
+        raise ValueError(f'{where}: у ингредиента нет полей {missing}')
+
+    # Отсутствие ключа allergens => None («состав неизвестен», статус needs_check).
+    allergens = _check_allergens_code(
+        raw['allergens'] if 'allergens' in raw else None, where)
+
+    substitutes = [
+        _normalize_substitute(sub, where)
+        for sub in (raw.get('substitutes') or [])
+    ]
+
+    return {
+        'name': str(raw['name']),
+        'qty': raw['qty'],
+        'unit': str(raw['unit']),
+        'kcal': raw['kcal'],
+        'allergens': allergens,
+        'substitutes': substitutes,
+    }
 
 
 def parse_recipe(text: str, path=None) -> dict | None:
     """Разбирает Markdown-рецепт в schemas.Recipe; None, если файл некорректен."""
-    name = Path(path).name if path else '<text>'
-
-    match = _FRONT_MATTER.match(text)
-    if not match:
-        logger.warning('%s: нет YAML front-matter', name)
-        return None
+    name = getattr(path, 'name', path) if path is not None else '<text>'
     try:
+        match = _FRONT_MATTER_RE.match(text)
+        if not match:
+            raise ValueError('нет front-matter (--- ... ---)')
+
         meta = yaml.safe_load(match.group(1))
-    except yaml.YAMLError as exc:
-        logger.warning('%s: некорректный YAML: %s', name, exc)
-        return None
-    if not isinstance(meta, dict):
-        logger.warning('%s: front-matter не является словарём', name)
-        return None
+        if not isinstance(meta, dict):
+            raise ValueError('front-matter не является словарём')
 
-    missing = [key for key in _REQUIRED if not meta.get(key)]
-    if missing:
-        logger.warning('%s: нет обязательных полей: %s', name, ', '.join(missing))
-        return None
+        missing = [field for field in _REQUIRED_FIELDS if not meta.get(field)]
+        if missing:
+            raise ValueError(f'нет обязательных полей {missing}')
 
-    meta.setdefault('allergens', [])
-    meta.setdefault('tags', [])
-    bad = _unknown_codes(meta['allergens'])
-    for ing in meta['ingredients']:
-        # нет поля allergens -> None: состав неизвестен, блюдо получит статус needs_check
-        ing.setdefault('allergens', None)
-        ing.setdefault('substitutes', [])
-        bad += _unknown_codes(ing['allergens'])
-        for sub in ing['substitutes']:
-            sub.setdefault('allergens', None)
-            bad += _unknown_codes(sub['allergens'])
-    if bad:
-        logger.warning('%s: неизвестные коды аллергенов: %s', name, ', '.join(map(str, bad)))
-        return None
+        ingredients = [
+            _normalize_ingredient(item, f'ingredient[{i}]')
+            for i, item in enumerate(meta['ingredients'])
+        ]
+        if not ingredients:
+            raise ValueError('список ingredients пуст')
 
-    body = match.group(2)
-    section = _RECIPE_SECTION.search(body)
-    steps = [s.strip() for s in _STEP.findall(section.group(1) if section else body)]
-    return {**meta, 'steps': steps}
+        steps = _extract_steps(match.group(2))
+        if not steps:
+            raise ValueError('не найдено шагов в разделе "## Рецепт"')
+
+        return {
+            'id': str(meta['id']),
+            'title': str(meta['title']),
+            'source_url': meta.get('source_url'),
+            'source_note': meta.get('source_note'),
+            'cuisine': meta.get('cuisine'),
+            'servings': meta['servings'],
+            'minutes': meta['minutes'],
+            'allergens': _check_allergens_code(meta.get('allergens') or [], 'recipe'),
+            'tags': meta.get('tags') or [],
+            'ingredients': ingredients,
+            'steps': steps,
+        }
+    except Exception as exc:  # noqa: BLE001 — некорректный файл не должен ломать загрузку
+        logger.error('Не удалось разобрать рецепт %s: %s', name, exc)
+        return None
 
 
 @lru_cache(maxsize=1)

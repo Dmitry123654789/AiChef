@@ -40,7 +40,8 @@ YANDEX_API_KEY = _env('YANDEX_API_KEY')
 YANDEX_FOLDER_ID = _env('YANDEX_FOLDER_ID')
 YANDEX_BASE_URL = 'https://ai.api.cloud.yandex.net/v1'
 # Полный URI модели можно задать в YANDEX_MODEL (нужна поддержка вызова инструментов)
-YANDEX_MODEL = f'gpt://{YANDEX_FOLDER_ID}/qwen3.6-35b-a3b/latest'
+YANDEX_MODEL = _env('YANDEX_MODEL') or (
+    f'gpt://{YANDEX_FOLDER_ID}/qwen3.6-35b-a3b/latest' if YANDEX_FOLDER_ID else None)
 LLM_TIMEOUT = 30.0
 LLM_MAX_TOKENS = 4096
 
@@ -48,13 +49,20 @@ LLM_MAX_TOKENS = 4096
 #   дорогая — Планировщик, Закупщик), лимит токенов на один ход и лимит шагов
 #   конвейера (см. cook/llm.py и cook/pipeline.py).
 
+# Эмбеддинги Yandex Cloud и индекс RAG (cook/rag.py)
+DOC_EMBEDDING_MODEL = f"emb://{YANDEX_FOLDER_ID or ''}/text-embeddings-v2-doc/latest"
+QUERY_EMBEDDING_MODEL = f"emb://{YANDEX_FOLDER_ID or ''}/text-embeddings-v2-query/latest"
+EMBEDDING_DIM = 256
+INDEX_PATH = ROOT / "data" / "index" / "index.json"
+
 # Справочник аллергенов «код → название для пользователя». Единый источник кодов для:
 # рецептов (поле allergens), агента «Профиль», проверки в cook/domain.py и подписей на сайте.
 # Неизвестный код в рецепте считается ошибкой разбора (cook/recipes.py).
 ALLERGENS: dict[str, str] = {
-    'gluten': 'глютен',
-    'milk': 'молоко',
-    'eggs': 'яйца',
+    'gluten': 'глютен', 'milk': 'молоко', 'eggs': 'яйца',
+    'soy': 'соя', 'fish': 'рыба', 'seafood': 'морепродукты',
+    'nuts': 'орехи', 'peanuts': 'арахис', 'sesame': 'кунжут',
+    'mustard': 'горчица', 'celery': 'сельдерей', 'sulphites': 'сульфиты',
 }
 
 

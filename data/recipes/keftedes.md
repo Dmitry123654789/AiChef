@@ -65,6 +65,7 @@ ingredients:
     qty: 170
     unit: "г"
     kcal: 150
+    allergens: null
   - name: "Масло растительное рафинированное"
     qty: 5
     unit: "ст.л."
