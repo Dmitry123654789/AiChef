@@ -72,7 +72,7 @@ def _ingredient_profile(recipe: dict) -> tuple[list[str], list[str]]:
 # ---------------------------------------------------------------------------
 
 def _make_chunks(recipe: dict) -> list[Chunk]:
-    """Один чанк на раздел: 'Общее', 'Ингредиенты', 'Рецепт'."""
+    """Два чанка на рецепт: 'Ингредиенты' (с метаданными) и 'Рецепт'."""
     hard, soft = _ingredient_profile(recipe)
     common = dict(
         doc_id=recipe["id"],
@@ -83,21 +83,18 @@ def _make_chunks(recipe: dict) -> list[Chunk]:
         removable_allergens=soft,
     )
 
-    # C. «Общее»
-    bits = [recipe["title"]]
-    if recipe.get("cuisine"):
-        bits.append(f"Кухня: {recipe['cuisine']}")
-    bits.append(f"Время: {recipe['minutes']} мин")
-    bits.append(f"Порций: {recipe['servings']}")
-    if recipe.get("tags"):
-        bits.append("Теги: " + ", ".join(recipe["tags"]))
-    chunks = [Chunk(
-        section="Общее",
-        text=". ".join(bits) + ".",
-        **common,
-    )]
-
     # A. «Ингредиенты»
+    # Метаданные — префиксом к «Ингредиентам».
+    meta_bits = [recipe["title"]]
+    if recipe.get("cuisine"):
+        meta_bits.append(f"Кухня: {recipe['cuisine']}")
+    meta_bits.append(f"Время: {recipe['minutes']} мин")
+    meta_bits.append(f"Порций: {recipe['servings']}")
+    if recipe.get("tags"):
+        meta_bits.append("Теги: " + ", ".join(recipe["tags"]))
+    meta_line = ". ".join(meta_bits) + "."
+
+    # Ингредиенты
     lines: list[str] = []
     for ing in recipe["ingredients"]:
         line = f"{ing['name']} — {ing['qty']} {ing['unit']} ({ing['kcal']} ккал)"
@@ -109,11 +106,11 @@ def _make_chunks(recipe: dict) -> list[Chunk]:
             if sub.get("allergens"):
                 sub_line += "; аллергены: " + ", ".join(sub["allergens"])
             lines.append(sub_line)
-    chunks.append(Chunk(
+    chunks = [Chunk(
         section="Ингредиенты",
-        text="\n".join(lines),
+        text=meta_line + "\n" + "\n".join(lines),
         **common,
-    ))
+    )]
 
     # B. «Рецепт»
     steps_text = "\n".join(
@@ -121,7 +118,7 @@ def _make_chunks(recipe: dict) -> list[Chunk]:
     )
     chunks.append(Chunk(
         section="Рецепт",
-        text=steps_text,
+        text=f"{recipe['title']}. Рецепт приготовления.\n{steps_text}",
         **common,
     ))
 
