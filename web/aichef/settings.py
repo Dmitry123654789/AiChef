@@ -1,0 +1,84 @@
+import os
+import sys
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent      # web/
+REPO_ROOT = BASE_DIR.parent
+
+# ИИ-часть (пакет cook) лежит в корне репозитория
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+load_dotenv(REPO_ROOT / '.env')
+
+# TODO(C-8, P3): перед развёртыванием убрать значения по умолчанию:
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'dev-insecure-key')
+DEBUG = os.getenv('DJANGO_DEBUG', 'True').lower() in ('true', '1', 'yes')
+ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+
+INSTALLED_APPS = [
+    'django.contrib.staticfiles',
+    'chat.apps.ChatConfig',
+    'memory.apps.MemoryConfig',
+]
+
+MIDDLEWARE = [
+    'django.middleware.security.SecurityMiddleware',
+    'django.middleware.common.CommonMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+]
+
+ROOT_URLCONF = 'aichef.urls'
+
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [BASE_DIR / 'templates'],
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.request',
+                'aichef.context.assets',
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = 'aichef.wsgi.application'
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    },
+}
+
+LANGUAGE_CODE = 'ru-ru'
+TIME_ZONE = 'Europe/Moscow'
+USE_I18N = True
+USE_TZ = True
+
+# Статика
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_DIRS = [
+    BASE_DIR / "static_dev",
+]
+
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# TODO(C-3, P1): писать логи в файл logs/ (папка в .gitignore) вместе с консолью:
+#   вызовы агентов и инструментов, ошибки, расход токенов (пишут cook и chat).
+#   Формат с временем и именем логгера.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'loggers': {
+        'cook': {'handlers': ['console'], 'level': 'INFO'},
+        'chat': {'handlers': ['console'], 'level': 'INFO'},
+    },
+}

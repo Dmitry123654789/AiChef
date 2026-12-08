@@ -19,8 +19,8 @@ from cook.config import (
     INDEX_PATH,
     QUERY_EMBEDDING_MODEL,
     RECIPES_DIR,
-    build_client,
 )
+from cook.llm import build_client
 from cook.recipes import load_recipes
 from cook.schemas import RecipeHit
 
