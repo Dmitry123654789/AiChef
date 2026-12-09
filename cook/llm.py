@@ -1,7 +1,7 @@
 """Единый клиент LLM для всех агентов (Yandex AI Studio через OpenAI SDK)."""
 import logging
 
-from openai import APIConnectionError, APIError, APIStatusError, AsyncOpenAI
+from openai import APIConnectionError, APIError, APIStatusError, AsyncOpenAI, OpenAI
 
 from cook.config import (LLM_MAX_TOKENS, LLM_TIMEOUT, YANDEX_API_KEY, YANDEX_BASE_URL,
                          YANDEX_FOLDER_ID, YANDEX_MODEL, ConfigurationError)
@@ -17,19 +17,27 @@ class DialogueError(LlmError):
     """Модель или инструмент вернули неожиданный результат; текст можно показать пользователю."""
 
 
-def build_model_client() -> tuple[AsyncOpenAI, str]:
-    """Клиент Yandex AI Studio и URI модели; ключи берутся из .env (cook/config.py)."""
+def _client_config() -> dict:
+    """Общие параметры клиентов Yandex AI Studio (ключи из .env)."""
     if not YANDEX_API_KEY or not YANDEX_FOLDER_ID:
         raise ConfigurationError("Укажи YANDEX_API_KEY и YANDEX_FOLDER_ID в .env.")
+    return {
+        'api_key': YANDEX_API_KEY,
+        'project': YANDEX_FOLDER_ID,
+        'base_url': YANDEX_BASE_URL,
+    }
 
+
+def build_model_client() -> tuple[AsyncOpenAI, str]:
+    """Асинхронный клиент Yandex AI Studio и URI модели (cook/pipeline.py)."""
     client = AsyncOpenAI(
-        api_key=YANDEX_API_KEY,
-        project=YANDEX_FOLDER_ID,
-        base_url=YANDEX_BASE_URL,
-        timeout=LLM_TIMEOUT,
-        max_retries=0,
-    )
+        **_client_config(), timeout=LLM_TIMEOUT, max_retries=0)
     return client, YANDEX_MODEL
+
+
+def build_client() -> OpenAI:
+    """Синхронный клиент Yandex Cloud (эмбеддинги для cook/rag.py)."""
+    return OpenAI(**_client_config(), timeout=60, max_retries=1)
 
 
 async def complete(client, model: str, messages: list[dict], tools: list[dict] | None = None):
