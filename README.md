@@ -68,3 +68,15 @@ python -m scripts.check_rag
 ## Схема
 
 ![схема?](AiChef.png)
+
+
+## Парсинг рецептов (миниальный)
+
+Используется [recipe_scrapers](https://github.com/hhursev/recipe-scrapers) для парсинга рецептов. Русские рецепты парсятся только с [russianfood.com](https://www.russianfood.com). Рецепты с других допустимых `recipe_scrapers` сайтов могут не скачаться, а если скачаются, будут полностью на языке оригинала.
+
+Чтобы запарсить рецепт:
+
+```
+python -m scripts.parse_recipes <url>
+```
+Скрипт запарсит рецепт и сохранит его в `data/recipes/`. Если в ингредиентах рецепта есть совпадения со значениями `ALLERGENS` (из cook.config), то эти аллергены будут записаны в поля `allergens`; иначе поле останется `allergens: null`. Поля `cuisine`, `servings`, `minutes`, `tags`, `kcal` (у ингредиентов) **НЕ** заполняются скриптом, их надо вводить вручную. `unit`, `qty` могут заполниться неверно
