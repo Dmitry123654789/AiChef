@@ -1,7 +1,7 @@
 import json
 
 from cook.shopping import load_recipe
-from cook.vkusvill import create_cart_link
+from cook.vkusvill import create_cart_link_async as create_cart_link
 
 
 class DialogueError(RuntimeError):
@@ -10,13 +10,19 @@ class DialogueError(RuntimeError):
 
 def format_shopping_list(cart: dict) -> str:
     lines = [cart["dish"], f"Количество порций — {cart['servings']}", "Список покупок:"]
+    if cart.get("source"):
+        lines.insert(1, f"Источник — {cart['source']} (раздел «{cart['section']}»)")
     for product in cart["shopping_list"]:
         unit = "г" if product["unit"] == "g" else product["unit"]
         lines.append(
             f"- {product['name']} — в рецепт {product['quantity']:g} {unit}, "
             f"к покупке {product['purchase_quantity']:g} {product['purchase_unit']}"
         )
-    lines.append("Для создания ссылки на эту корзину введи /cart")
+    if cart.get("missing"):
+        lines.append("Подобрать отдельно (эти позиции не войдут в корзину):")
+        lines.extend(f"- {item}" for item in cart["missing"])
+    if cart["shopping_list"]:
+        lines.append("Для создания ссылки на подобранные товары введи /cart")
     return "\n".join(lines)
 
 
@@ -41,11 +47,16 @@ class DinnerDialogue:
             "role": "system",
             "content": (
                 "Ты кулинарный ассистент AISHEF. Отвечай по-русски. "
-                "Составляй список для любого запрошенного блюда. Сам подбери ингредиенты и их "
+                "Для запроса блюда по названию или описанию сначала вызывай инструмент с recipe_query "
+                "и servings, чтобы использовать базу рецептов. При пересчёте блюда из базы используй "
+                "recipe_id из результата. Если подходящего рецепта нет, предложи авторский вариант. "
+                "Для авторского блюда или явно заданного пользователем состава сам подбери ингредиенты и их "
                 "количества на одну порцию. Передай dish, servings и ingredients инструменту. "
                 "Если пользователь перечислил состав блюда, используй только перечисленные ингредиенты. "
                 "При изменении порций скопируй dish и ingredients предыдущего вызова, измени только servings. "
-                "Для запроса отдельных продуктов передай только запрошенные товары и servings=1. "
+                "Для покупки отдельных продуктов начни новый список, передай servings=1 и ingredients, "
+                "например для 500 г моркови: [{\"query\":\"морковь\",\"amount\":500,\"unit\":\"г\"}]. "
+                "Не передавай recipe_id и recipe_query при покупке отдельных продуктов. "
                 "Если количество продуктов не указано, уточни. Для яиц в рецепте оцени массу в граммах. "
                 "Для query используй простое товарное название без количества, например картофель. "
                 f"Для блюда {recipe['dish']} используй сохранённый рецепт {recipe['id']} через recipe_id. "
@@ -81,7 +92,7 @@ class DinnerDialogue:
         if (
             call.function.name != self.tool_name
             or not isinstance(arguments, dict)
-            or not arguments.keys() <= {"recipe_id", "servings", "dish", "ingredients"}
+            or not arguments.keys() <= {"recipe_id", "recipe_query", "servings", "dish", "ingredients"}
         ):
             raise DialogueError("Модель выбрала неизвестный инструмент или неверные аргументы.")
 

@@ -115,6 +115,58 @@ def test_multiple_packages_and_store_limit(catalog):
         asyncio.run(build_shopping_list(recipe_id, 300))
 
 
+def test_direct_purchase_after_cart(catalog, monkeypatch):
+    catalog["морковь"] = [{"id": 71, "name": "Морковь", "unit": "кг"}]
+    monkeypatch.setattr("cook.dialogue.create_cart_link", AsyncMock(return_value="https://vkusvill.ru/test"))
+    direct = {"name": "build_shopping_list", "arguments": {
+        "servings": 1, "ingredients": [{"query": "морковь", "amount": 500, "unit": "г"}]}}
+
+    async def check():
+        client = stub_client(completion(call=CASES[0]["turns"][0]["expected_tool_call"]), completion(call=direct))
+        async with create_connected_server_and_client_session(mcp) as session:
+            tool, = (await session.list_tools()).tools
+            dialogue = DinnerDialogue(client, "test_model", session, tool)
+            await dialogue.reply("Ужин на двоих")
+            await dialogue.reply("/cart")
+            answer = await dialogue.reply("Купи только 500 г моркови")
+            assert "Морковь" in answer and "500 г" in answer
+            assert dialogue.pending_products == [{"id": 71, "q": 0.5}]
+            assert dialogue.cart_link is None
+    asyncio.run(check())
+
+
+def test_rag_recipe_through_mcp(monkeypatch, catalog):
+    from cook import recipe_shopping, shopping
+
+    monkeypatch.setattr(recipe_shopping, "store_session", shopping.store_session)
+    monkeypatch.setattr(recipe_shopping, "search_recipe", lambda query, limit: [
+        {"recipe_id": "r002", "section": "Рецепт"}
+    ] if query == "карбонара" else [])
+    from cook.recipes import get_recipe
+    for item in get_recipe("r002")["ingredients"]:
+        catalog[item["name"]] = []
+    catalog["Спагетти"] = [
+        {"id": 554, "name": "Спагетти с морепродуктами", "unit": "кг", "category": [{"slug": "gotovaya-eda"}]},
+        {"id": 555, "name": "Макароны Спагетти", "unit": "кг", "category": [{"slug": "makarony"}]},
+    ]
+
+    async def check():
+        async with create_connected_server_and_client_session(mcp) as session:
+            tool, = (await session.list_tools()).tools
+            result = await session.call_tool(tool.name, {"recipe_query": "карбонара",
+                                                        "dish": "Карбонара", "servings": 2})
+            cart = result.structuredContent
+            assert cart["source"] == get_recipe("r002")["source_url"]
+            assert cart["shopping_list"][0]["quantity"] == 160
+            assert cart["shopping_list"][0]["product_id"] == 555
+            assert cart["missing"]
+            result = await session.call_tool(tool.name, {"recipe_id": cart["recipe_id"], "servings": 3})
+            assert result.structuredContent["shopping_list"][0]["quantity"] == 240
+            result = await session.call_tool(tool.name, {"recipe_query": "нет совпадений", "servings": 2})
+            assert result.isError and "нет подходящего" in result.content[0].text
+    asyncio.run(check())
+
+
 def test_custom_dish_and_serving_change(catalog):
     catalog["сливочное масло"] = [
         {"id": 5, "name": "Печенье со сливочным маслом", "unit": "кг"},

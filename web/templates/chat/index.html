@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ chat.title }} · AiChef{% endblock %}
+
+{% block content %}
+<div class="layout">
+    <nav class="rail" aria-label="Панели">
+        <button id="toggle-history" class="rail__btn" type="button" aria-pressed="true"
+                title="История чатов" aria-label="История чатов">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M4 6h16M4 12h16M4 18h10"/>
+            </svg>
+        </button>
+        <button id="toggle-chat" class="rail__btn" type="button" aria-pressed="true"
+                title="Текущий чат" aria-label="Текущий чат">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                <path d="M4 5h16v11H9l-5 4z"/>
+            </svg>
+        </button>
+    </nav>
+
+    {% include 'chat/_sidebar.html' %}
+
+    <section class="chat" id="chat-panel">
+        <div id="chat-log" class="chat__log"></div>
+        <form id="chat-form" class="chat__form" autocomplete="off">
+            <input id="chat-input" type="text" maxlength="1000"
+                   placeholder="Например: ужин на двоих без глютена" required>
+            <button type="submit" class="btn">Отправить</button>
+        </form>
+    </section>
+
+    <section class="canvas">
+        <div id="board-wrap" class="board-wrap">
+            <div id="board" class="board">
+                <svg id="ropes" class="ropes" aria-hidden="true"></svg>
+            </div>
+        </div>
+    </section>
+
+    <aside id="cart-panel" class="cart-panel" aria-label="Корзина" hidden></aside>
+</div>
+
+<div id="context-menu" class="context-menu" role="menu" hidden>
+    <div id="menu-info" class="context-menu__info"></div>
+    <button type="button" role="menuitem" data-action="edit">Изменить</button>
+    <button type="button" role="menuitem" data-action="delete" class="is-danger">Удалить</button>
+    <button type="button" role="menuitem" data-action="clear">Снять выбор</button>
+</div>
+
+<dialog id="confirm-dialog" class="dialog">
+    <h2 id="confirm-title">Подтвердите действие</h2>
+    <div id="confirm-body"></div>
+    <div class="dialog__actions">
+        <button id="confirm-reject" type="button" class="btn btn--ghost">Отклонить</button>
+        <button id="confirm-accept" type="button" class="btn">Подтвердить</button>
+    </div>
+</dialog>
+
+<dialog id="edit-dialog" class="dialog">
+    <form id="edit-form" method="dialog">
+        <h2>Что изменить в выбранных блюдах?</h2>
+        <p class="hint">Например: «на троих», «без глютена», «замени».
+            Результат появится на подтверждение.</p>
+        <input id="edit-input" type="text" maxlength="200" required>
+        <div class="dialog__actions">
+            <button id="edit-cancel" type="button" class="btn btn--ghost">Отмена</button>
+            <button type="submit" class="btn">Показать изменения</button>
+        </div>
+    </form>
+</dialog>
+
+{{ page_data|json_script:"page-data" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/common.js' %}?v={{ ASSET_VERSION }}"></script>
+<script src="{% static 'js/app.js' %}?v={{ ASSET_VERSION }}"></script>
+{% endblock %}

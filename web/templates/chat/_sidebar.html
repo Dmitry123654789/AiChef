@@ -1,0 +1,24 @@
+{% load static %}
+<aside class="sidebar">
+    <a class="brand" href="{% url 'chat:index' %}">
+        <img src="{% static 'img/logo.svg' %}" alt="" width="32" height="32">
+        <span>AiChef</span>
+    </a>
+    <form method="post" action="{% url 'chat:new' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn--wide">Новый чат</button>
+    </form>
+    <nav class="chat-list" aria-label="Чаты">
+        {% for c in chats %}
+        <div class="chat-list__row{% if chat and c.id == chat.id %} is-active{% endif %}">
+            <a href="{% url 'chat:page' c.id %}">{{ c.title }}</a>
+            <form method="post" action="{% url 'chat:delete' c.id %}"
+                  data-confirm="Удалить чат «{{ c.title }}» вместе с его холстом?">
+                {% csrf_token %}
+                <button type="submit" class="icon-btn" aria-label="Удалить чат">×</button>
+            </form>
+        </div>
+        {% endfor %}
+    </nav>
+    <a class="sidebar__link" href="{% url 'memory:index' %}">Память</a>
+</aside>

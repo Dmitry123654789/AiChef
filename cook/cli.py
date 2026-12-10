@@ -1,4 +1,5 @@
 import asyncio
+import os
 import sys
 from contextlib import asynccontextmanager
 from datetime import timedelta
@@ -9,7 +10,8 @@ from mcp.shared.exceptions import McpError
 from openai import APIConnectionError, APIError, APIStatusError
 
 from cook.dialogue import DialogueError, DinnerDialogue
-from cook.settings import ConfigurationError, PROJECT_ROOT, build_model_client
+from cook.config import ConfigurationError, PROJECT_ROOT
+from cook.llm import build_model_client
 from cook.shopping import TOOL_NAME
 from cook.vkusvill import StoreError
 
@@ -20,6 +22,8 @@ async def connect_shopping_tool():
         command=sys.executable,
         args=["-m", "cook.mcp_server"],
         cwd=str(PROJECT_ROOT),
+        env={key: os.environ[key] for key in ("YANDEX_API_KEY", "YANDEX_FOLDER_ID", "AICHEF_RECIPES_DIR")
+             if key in os.environ},
     )
     async with stdio_client(server) as (read, write):
         async with ClientSession(read, write, read_timeout_seconds=timedelta(seconds=45)) as session:

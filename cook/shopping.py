@@ -11,6 +11,12 @@ from cook.vkusvill import StoreError, call_store, store_session
 
 
 TOOL_NAME = "build_shopping_list"
+
+
+class ProductNotFound(StoreError):
+    pass
+
+
 RECIPE_PATH = Path(__file__).parent.parent / "data" / "recipes" / "chicken_rice_broccoli.json"
 
 
@@ -63,8 +69,9 @@ async def build_shopping_list(recipe_id: str | None, servings: int, dish: str | 
         rows = [(i["query"], Decimal(i["grams"]) / recipe["servings"], "г", i["catalog_name"])
                 for i in recipe["ingredients"]]
     else:
-        if not dish or not dish.strip() or not ingredients:
-            raise ValueError("Для списка покупок нужны название и ингредиенты.")
+        if not ingredients:
+            raise ValueError("Для списка покупок нужны продукты с количествами.")
+        dish = (dish or "").strip() or "Покупки"
         rows = [(i.query, Decimal(str(i.amount)), i.unit, None) for i in ingredients]
 
     shopping_list = []
@@ -77,10 +84,11 @@ async def build_shopping_list(recipe_id: str | None, servings: int, dish: str | 
     return {"dish": dish, "servings": servings, "shopping_list": shopping_list}
 
 
-async def find_ingredient(session, query: str, amount: Decimal, unit: str, catalog_name: str | None) -> dict:
+async def find_ingredient(session, query: str, amount: Decimal, unit: str, catalog_name: str | None,
+                          *, recipe_ingredient: bool = False) -> dict:
     data = await call_store(session, "vkusvill_products_search", {
         "q": query, "mode": "custom", "limit": 10,
-        "fields": ["id", "name", "unit", "weight"],
+        "fields": ["id", "name", "unit", "weight", "category"],
     })
     items = data.get("items")
     if not isinstance(items, list):
@@ -90,6 +98,9 @@ async def find_ingredient(session, query: str, amount: Decimal, unit: str, catal
             continue
         if not isinstance(item.get("name"), str):
             continue
+        categories = {c.get("slug") for c in item.get("category") or [] if isinstance(c, dict)}
+        if recipe_ingredient and "gotovaya-eda" in categories:
+            continue
         name = " ".join(unescape(item["name"]).split())
         base_name = re.sub(r"[, ]+\d+(?:[.,]\d+)?\s*(?:кг|г)$", "", name)
         if catalog_name and base_name.casefold() != catalog_name.casefold():
@@ -97,6 +108,8 @@ async def find_ingredient(session, query: str, amount: Decimal, unit: str, catal
         if not catalog_name:
             words = re.findall(r"\w+", base_name.casefold().replace("ё", "е"))
             requested = re.findall(r"\w+", query.casefold().replace("ё", "е"))
+            if "makarony" in categories and words[:1] == ["макароны"] and "макароны" not in requested:
+                words = words[1:]
             # Например, «Капуста брокколи» и «Крупа гречневая».
             if words and words[0] in {"капуста", "крупа"} and words[0] not in requested:
                 words = words[1:]
@@ -111,4 +124,4 @@ async def find_ingredient(session, query: str, amount: Decimal, unit: str, catal
             "product_id": item["id"], "name": name, "quantity": float(amount),
             "unit": "g" if unit == "г" else unit, "purchase_quantity": float(quantity), "purchase_unit": item["unit"],
         }
-    raise StoreError(f"Не найден подходящий товар с известной фасовкой: {query}. Уточни название или единицу покупки.")
+    raise ProductNotFound(f"Не найден подходящий товар с известной фасовкой: {query}. Уточни название или единицу покупки.")
