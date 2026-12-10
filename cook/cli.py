@@ -11,6 +11,7 @@ from openai import APIConnectionError, APIError, APIStatusError
 from cook.dialogue import DialogueError, DinnerDialogue
 from cook.settings import ConfigurationError, PROJECT_ROOT, build_model_client
 from cook.shopping import TOOL_NAME
+from cook.vkusvill import StoreError
 
 
 @asynccontextmanager
@@ -21,7 +22,7 @@ async def connect_shopping_tool():
         cwd=str(PROJECT_ROOT),
     )
     async with stdio_client(server) as (read, write):
-        async with ClientSession(read, write, read_timeout_seconds=timedelta(seconds=10)) as session:
+        async with ClientSession(read, write, read_timeout_seconds=timedelta(seconds=45)) as session:
             await session.initialize()
             tools = await session.list_tools()
             tool = next((item for item in tools.tools if item.name == TOOL_NAME), None)
@@ -34,7 +35,7 @@ async def run_chat() -> None:
     client, model = build_model_client()
     async with client, connect_shopping_tool() as (session, tool):
         dialogue = DinnerDialogue(client, model, session, tool)
-        print("AISHEF. Тестовый каталог ужинов. Для выхода введи /exit.")
+        print("AISHEF. Ужин с продуктами ВкусВилла. Для выхода введи /exit.")
         while True:
             try:
                 user_text = input("Ты: ")
@@ -56,7 +57,7 @@ async def run_chat() -> None:
                 print("AISHEF: не удалось получить ответ от модели.", file=sys.stderr)
             except McpError:
                 print("AISHEF: не удалось получить ответ от MCP-сервера.", file=sys.stderr)
-            except DialogueError as exc:
+            except (DialogueError, StoreError) as exc:
                 print(f"AISHEF: {exc}", file=sys.stderr)
 
 
