@@ -7,7 +7,7 @@ from cook.domain import build_dish
 from cook.rag import search_recipe
 from cook.recipes import get_recipe
 from cook.shopping import ProductNotFound, find_ingredient
-from cook.vkusvill import StoreError, store_session
+from cook.vkusvill import VkusvillError, store_session
 
 
 async def shop_recipe(servings: int, *, query: str | None, recipe_id: str | None) -> dict:
@@ -44,7 +44,7 @@ async def shop_recipe(servings: int, *, query: str | None, recipe_id: str | None
                 missing.append(label)
                 continue
             if any(row["product_id"] == product["product_id"] for row in products):
-                raise StoreError("Две позиции рецепта соответствуют одному товару. Проверь состав.")
+                raise VkusvillError("Две позиции рецепта соответствуют одному товару. Проверь состав.")
             products.append(product)
     return {"dish": dish["title"], "servings": servings, "recipe_id": recipe_id,
             "source": recipe["source_url"] or recipe_id, "section": section,

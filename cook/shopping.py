@@ -7,13 +7,13 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from cook.vkusvill import StoreError, call_store, store_session
+from cook.vkusvill import VkusvillError, call_store, store_session
 
 
 TOOL_NAME = "build_shopping_list"
 
 
-class ProductNotFound(StoreError):
+class ProductNotFound(VkusvillError):
     pass
 
 
@@ -79,7 +79,7 @@ async def build_shopping_list(recipe_id: str | None, servings: int, dish: str | 
         for query, amount, unit, catalog_name in rows:
             product = await find_ingredient(session, query, amount * servings, unit, catalog_name)
             if any(row["product_id"] == product["product_id"] for row in shopping_list):
-                raise StoreError("Два ингредиента совпали с одним товаром. Объедини количества.")
+                raise VkusvillError("Два ингредиента совпали с одним товаром. Объедини количества.")
             shopping_list.append(product)
     return {"dish": dish, "servings": servings, "shopping_list": shopping_list}
 
@@ -92,7 +92,7 @@ async def find_ingredient(session, query: str, amount: Decimal, unit: str, catal
     })
     items = data.get("items")
     if not isinstance(items, list):
-        raise StoreError("ВкусВилл вернул неизвестный формат каталога.")
+        raise VkusvillError("ВкусВилл вернул неизвестный формат каталога.")
     for item in items:
         if not isinstance(item, dict) or type(item.get("id")) is not int or item["id"] <= 0:
             continue
@@ -119,7 +119,7 @@ async def find_ingredient(session, query: str, amount: Decimal, unit: str, catal
         if quantity is None:
             continue
         if quantity > 40:
-            raise StoreError("Количество товара превышает предел ВкусВилла. Уменьши число порций.")
+            raise VkusvillError("Количество товара превышает предел ВкусВилла. Уменьши число порций.")
         return {
             "product_id": item["id"], "name": name, "quantity": float(amount),
             "unit": "g" if unit == "г" else unit, "purchase_quantity": float(quantity), "purchase_unit": item["unit"],

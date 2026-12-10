@@ -4,7 +4,6 @@ from pathlib import Path
 from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parent.parent
-PROJECT_ROOT = ROOT
 
 _DOTENV = dotenv_values(ROOT / '.env')
 
@@ -22,13 +21,10 @@ def _env(name: str, default: str | None = None) -> str | None:
 RECIPES_DIR = Path(os.getenv(
     'AICHEF_RECIPES_DIR', ROOT / 'data' / 'recipes'))
 
-# Тестовый каталог для собственного MCP-сервера (инструмент build_shopping_list)
-DINNER_FIXTURE_PATH = ROOT / 'data' / 'mcp_dinner_cases.json'
-
-VKUSVILL_MCP_URL = os.getenv('VKUSVILL_MCP_URL', 'https://mcp.vkusvill.ru/mcp')
-VKUSVILL_ENABLED = os.getenv(
+VKUSVILL_MCP_URL = _env('VKUSVILL_MCP_URL', 'https://mcp.vkusvill.ru/mcp')
+VKUSVILL_ENABLED = _env(
     'VKUSVILL_ENABLED', '1').lower() in ('1', 'true', 'yes')
-VKUSVILL_TIMEOUT = float(os.getenv('VKUSVILL_TIMEOUT', '30'))
+VKUSVILL_TIMEOUT = float(_env('VKUSVILL_TIMEOUT', '30'))
 VKUSVILL_MAX_ITEMS = 20  # ограничение сервера: до 20 позиций в одной ссылке
 
 # Ограничения профиля значения применяет агент «Профиль»

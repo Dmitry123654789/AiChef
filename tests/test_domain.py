@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from cook.domain import build_cart, build_dish, check_allergens  # noqa: E402
 
-# TODO(A-6, P2): тесты разбора рецептов (cook/recipes.py) и поиска (cook/rag.py):
+# TODO(A-5, P2): тесты разбора рецептов (cook/recipes.py) и поиска (cook/rag.py):
 #   корректный и битый файл, неизвестный код аллергена, ингредиент без allergens
 #   даёт None, пустой результат поиска.
 # TODO(B-11, P2): тесты агентов и конвейера с подменой cook.llm.ask_llm: маршрут

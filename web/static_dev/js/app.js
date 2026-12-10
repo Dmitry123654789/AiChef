@@ -99,6 +99,15 @@
         log.scrollTop = log.scrollHeight;
     }
 
+    /** Запрос к серверу: применяет ответ или показывает ошибку в чате. */
+    async function send(url, body) {
+        try {
+            applyState(await postJson(url, body));
+        } catch (err) {
+            addMessage(err.message, 'bot');
+        }
+    }
+
     // ---------- представление блюда ----------
 
     /** Текст об аллергенах блюда для панели «Подробнее». */
@@ -257,11 +266,7 @@
             remove.title = 'Убрать из корзины';
             remove.setAttribute('aria-label', `Убрать из корзины: ${i.name}`);
             remove.addEventListener('click', async () => {
-                try {
-                    applyState(await postJson(`/api/chat/${chatId}/cart-remove/`, { name: i.name }));
-                } catch (err) {
-                    addMessage(err.message, 'bot');
-                }
+                await send(`/api/chat/${chatId}/cart-remove/`, { name: i.name });
             });
             row.appendChild(remove);
             list.appendChild(row);
@@ -281,11 +286,7 @@
             const restore = el('button', 'btn btn--ghost btn--small', 'Вернуть убранное');
             restore.type = 'button';
             restore.addEventListener('click', async () => {
-                try {
-                    applyState(await postJson(`/api/chat/${chatId}/cart-restore/`));
-                } catch (err) {
-                    addMessage(err.message, 'bot');
-                }
+                await send(`/api/chat/${chatId}/cart-restore/`);
             });
             cartPanel.appendChild(restore);
         }
@@ -310,11 +311,7 @@
             const btn = el('button', 'btn btn--small', 'Собрать во ВкусВилле');
             btn.type = 'button';
             btn.addEventListener('click', async () => {
-                try {
-                    applyState(await postJson(`/api/chat/${chatId}/cart-link/`));
-                } catch (err) {
-                    addMessage(err.message, 'bot');
-                }
+                await send(`/api/chat/${chatId}/cart-link/`);
             });
             cartPanel.appendChild(btn);
         }
@@ -375,9 +372,6 @@
 
     wrap.addEventListener('pointerdown', (event) => {
         if (event.button !== 0 || event.target.closest('.item')) return;
-        const rect = wrap.getBoundingClientRect();
-        // клик по полосе прокрутки не считается перетаскиванием холста
-        if (event.clientX - rect.left > wrap.clientWidth || event.clientY - rect.top > wrap.clientHeight) return;
         const sx = event.clientX;
         const sy = event.clientY;
         const left = wrap.scrollLeft;
@@ -555,11 +549,7 @@
             selected.clear();
             syncSelection();
         } else if (action === 'delete') {
-            try {
-                applyState(await postJson(`/api/chat/${chatId}/delete-items/`, { ids: Array.from(selected) }));
-            } catch (err) {
-                addMessage(err.message, 'bot');
-            }
+            await send(`/api/chat/${chatId}/delete-items/`, { ids: Array.from(selected) });
         } else if (action === 'edit') {
             editInput.value = '';
             editDialog.showModal();
@@ -618,11 +608,6 @@
 
     // ---------- подтверждения ----------
 
-    /** Строка списка для окна подтверждения. */
-    function line(text) {
-        return el('li', '', text);
-    }
-
     /** Показывает окно подтверждения для первого ожидающего действия. */
     function showPending() {
         if (!pending.length) {
@@ -639,14 +624,14 @@
         const ul = el('ul', 'diff');
         if (p.kind === 'edit') {
             p.summary.forEach((s) => {
-                ul.appendChild(line(`${s.title}: ${s.before.servings} → ${s.after.servings} порц.`
+                ul.appendChild(el('li', '', `${s.title}: ${s.before.servings} → ${s.after.servings} порц.`
                     + (s.after.title !== s.before.title ? `, теперь «${s.after.title}»` : '')));
-                ul.appendChild(line(`Стоимость: ${money(s.before.cost)} → ${money(s.after.cost)}`));
-                ul.appendChild(line(`Калории: ${s.before.calories_per_serving} → ${s.after.calories_per_serving} ккал/порц.`));
-                ul.appendChild(line(`Время: ${s.before.minutes} → ${s.after.minutes} мин`));
+                ul.appendChild(el('li', '', `Стоимость: ${money(s.before.cost)} → ${money(s.after.cost)}`));
+                ul.appendChild(el('li', '', `Калории: ${s.before.calories_per_serving} → ${s.after.calories_per_serving} ккал/порц.`));
+                ul.appendChild(el('li', '', `Время: ${s.before.minutes} → ${s.after.minutes} мин`));
             });
         } else if (p.kind === 'delete' || p.kind === 'cart_link') {
-            p.summary.slice(0, 20).forEach((s) => ul.appendChild(line(s.title)));
+            p.summary.slice(0, 20).forEach((s) => ul.appendChild(el('li', '', s.title)));
         }
         if (ul.children.length) confirmBody.appendChild(ul);
         if (!confirmDialog.open) confirmDialog.showModal();
@@ -695,11 +680,7 @@
         if (!text) return;
         input.value = '';
         addMessage(text, 'user');
-        try {
-            applyState(await postJson(`/api/chat/${chatId}/message/`, { message: text }));
-        } catch (err) {
-            addMessage(err.message, 'bot');
-        }
+        await send(`/api/chat/${chatId}/message/`, { message: text });
     });
 
     document.getElementById('edit-cancel').addEventListener('click', () => editDialog.close());
@@ -708,14 +689,10 @@
         const instruction = editInput.value.trim();
         if (!instruction) return;
         editDialog.close();
-        try {
-            applyState(await postJson(`/api/chat/${chatId}/edit-items/`, {
+        await send(`/api/chat/${chatId}/edit-items/`, {
                 ids: Array.from(selected),
                 instruction,
-            }));
-        } catch (err) {
-            addMessage(err.message, 'bot');
-        }
+            });
     });
 
     // ---------- старт ----------

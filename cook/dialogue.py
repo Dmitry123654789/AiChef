@@ -1,11 +1,8 @@
 import json
 
+from cook.llm import DialogueError, complete
 from cook.shopping import load_recipe
 from cook.vkusvill import create_cart_link_async as create_cart_link
-
-
-class DialogueError(RuntimeError):
-    pass
 
 
 def format_shopping_list(cart: dict) -> str:
@@ -72,17 +69,6 @@ class DinnerDialogue:
             ),
         }]
 
-    async def _complete(self, messages: list[dict]):
-        response = await self.client.chat.completions.create(
-            model=self.model,
-            messages=messages,
-            tools=[self.tool],
-            max_tokens=4096,
-        )
-        if not response.choices:
-            raise DialogueError("Модель вернула пустой ответ.")
-        return response.choices[0]
-
     async def _get_cart(self, call) -> dict:
         try:
             arguments = json.loads(call.function.arguments)
@@ -119,7 +105,7 @@ class DinnerDialogue:
         self.pending_products = None
         self.cart_link = None
         messages = [*self.history, {"role": "user", "content": user_text}]
-        choice = await self._complete(messages)
+        choice = await complete(self.client, self.model, messages, [self.tool])
         if choice.finish_reason == "tool_calls":
             calls = choice.message.tool_calls or []
             if len(calls) != 1 or calls[0].type != "function":

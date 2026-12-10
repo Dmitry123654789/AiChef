@@ -4,9 +4,8 @@ from typing import Annotated, Any
 from mcp.server.fastmcp import FastMCP
 from pydantic import Field
 
-from cook.shopping import Ingredient, TOOL_NAME, build_shopping_list
+from cook.shopping import Ingredient, TOOL_NAME, build_shopping_list, load_recipe
 from cook.recipe_shopping import shop_recipe
-from cook.shopping import load_recipe
 
 
 mcp = FastMCP("aishef")

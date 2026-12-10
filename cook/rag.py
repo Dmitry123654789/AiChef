@@ -133,10 +133,6 @@ def _text_hash(text: str) -> str:
 
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
-def _chunk_hash(chunk: Chunk) -> str:
-    return _text_hash(chunk.text)
-
-
 def _load_previous_index() -> dict | None:
     if not INDEX_PATH.exists():
         return None
@@ -272,7 +268,7 @@ def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) 
     to_embed_texts: list[str] = []
     to_embed_idx: list[int] = []
     for i, chunk in enumerate(all_chunks):
-        h = _chunk_hash(chunk)
+        h = _text_hash(chunk.text)
         hashes.append(h)
         if h not in cache:
             to_embed_texts.append(chunk.text)
@@ -350,18 +346,17 @@ def search_recipe(
     if q_norm == 0:
         return []
 
-    scored: list[tuple[float, dict, list[str]]] = []
+    scored: list[tuple[float, dict]] = []
     for c in chunks:
         hard = set(c.get("allergens") or [])
         if banned_set and (banned_set & hard):
             continue
-        soft_hit = sorted(banned_set & set(c.get("removable_allergens") or []))
         vec = c["embedding"]
         c_norm = math.sqrt(sum(x * x for x in vec))
         if c_norm == 0:
             continue
         dot = sum(a * b for a, b in zip(query_vec, vec))
-        scored.append((dot / (q_norm * c_norm), c, soft_hit))
+        scored.append((dot / (q_norm * c_norm), c))
 
     if not scored:
         return []
@@ -374,7 +369,7 @@ def search_recipe(
 
     hits: list[RecipeHit] = []
     seen_recipes: set[str] = set()
-    for score, c, soft_hit in scored:
+    for score, c in scored:
         if score < effective_min:
             break                    # отсортировано — дальше только хуже
         rid = c["doc_id"]
@@ -387,7 +382,6 @@ def search_recipe(
             source_url=c.get("source_url"),
             section=c["section"],
             score=round(float(score), 4),
-        #  requires_substitutions=soft_hit,
         ))
         if len(hits) >= limit:
             break

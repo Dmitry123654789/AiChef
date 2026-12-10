@@ -13,7 +13,7 @@ from cook.cli import connect_shopping_tool
 from cook.dialogue import DialogueError, DinnerDialogue
 from cook.mcp_server import mcp
 from cook.shopping import build_shopping_list, load_recipe
-from cook.vkusvill import StoreError
+from cook.vkusvill import VkusvillError
 
 
 CASES = json.loads((Path(__file__).parents[1] / "data/mcp_dinner_cases.json").read_text("utf-8"))["cases"]
@@ -111,7 +111,7 @@ def test_multiple_packages_and_store_limit(catalog):
     recipe_id = load_recipe()["id"]
     cart = asyncio.run(build_shopping_list(recipe_id, 12))
     assert [item["purchase_quantity"] for item in cart["shopping_list"]] == [1.8, 2, 3]
-    with pytest.raises(StoreError, match="превышает предел"):
+    with pytest.raises(VkusvillError, match="превышает предел"):
         asyncio.run(build_shopping_list(recipe_id, 300))
 
 
@@ -213,7 +213,7 @@ def test_incomplete_reply_keeps_last_successful_history():
 
 
 def test_cart_confirmation_and_retry(monkeypatch, catalog):
-    create_link = AsyncMock(side_effect=[StoreError("Сбой связи"), "https://vkusvill.ru/mobile?test"])
+    create_link = AsyncMock(side_effect=[VkusvillError("Сбой связи"), "https://vkusvill.ru/mobile?test"])
     monkeypatch.setattr("cook.dialogue.create_cart_link", create_link)
 
     async def check():
@@ -226,7 +226,7 @@ def test_cart_confirmation_and_retry(monkeypatch, catalog):
             await dialogue.reply("На двоих")
             create_link.assert_not_awaited()
             assert "Неизвестная команда" in await dialogue.reply("/car")
-            with pytest.raises(StoreError, match="Сбой связи"):
+            with pytest.raises(VkusvillError, match="Сбой связи"):
                 await dialogue.reply("/cart")
             answer = await dialogue.reply("/cart.")
             assert "https://" in answer
@@ -254,3 +254,23 @@ def test_failed_revision_invalidates_previous_cart(catalog, bad_results):
                 await dialogue.reply(turns[1]["user"])
             assert "Сначала" in await dialogue.reply("/cart")
     asyncio.run(check())
+
+
+def test_site_cart_link_uses_shared_client(monkeypatch):
+    from cook import vkusvill
+
+    async def call_tool(name, args):
+        if name == "vkusvill_products_search":
+            data = {"items": [{"id": 7}] if args["q"] == "Картофель" else []}
+        else:
+            assert args == {"products": [{"id": 7, "q": 1}]}
+            data = {"link": "https://vkusvill.ru/?share_basket=1"}
+        return SimpleNamespace(isError=False, structuredContent={"ok": True, "data": data})
+
+    @asynccontextmanager
+    async def store():
+        yield SimpleNamespace(call_tool=call_tool)
+
+    monkeypatch.setattr(vkusvill, "store_session", store)
+    assert vkusvill.create_cart_link([{"name": "Картофель"}, {"name": "Нет такого"}]) == {
+        "url": "https://vkusvill.ru/?share_basket=1", "found": 1, "not_found": ["Нет такого"]}
