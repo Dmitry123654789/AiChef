@@ -327,7 +327,7 @@ def _load_index() -> dict:
 
 def search_recipe(
     query: str,
-    banned=(),  
+    banned=(),
     limit: int = 5,
     min_score: float = DEFAULT_MIN_SCORE,
     relative_cutoff: float = RELATIVE_CUTOFF,
@@ -336,7 +336,7 @@ def search_recipe(
  ) -> list[RecipeHit]:
     if not query or not query.strip():
         return []
-    
+
     embedder = embedder or _get_embedder()
 
     banned_set = set(banned or ())
