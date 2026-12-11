@@ -72,11 +72,25 @@ python -m scripts.check_rag
 
 ## Парсинг рецептов (миниальный)
 
-Используется [recipe_scrapers](https://github.com/hhursev/recipe-scrapers) для парсинга рецептов. Русские рецепты парсятся только с [russianfood.com](https://www.russianfood.com). Рецепты с других допустимых `recipe_scrapers` сайтов могут не скачаться, а если скачаются, будут полностью на языке оригинала.
+Используется [recipe_scrapers](https://github.com/hhursev/recipe-scrapers) для парсинга рецептов. Русские рецепты парсятся только с [russianfood.com](https://www.russianfood.com).
+
+Формат ссылки: `https://www.russianfood.com/recipes/recipe.php?rid=<id>`
 
 Чтобы запарсить рецепт:
 
 ```
-python -m scripts.parse_recipes <url>
+python -m scripts.parse_recipes <url1> <url2> <url3> ... <urlN>
 ```
-Скрипт запарсит рецепт и сохранит его в `data/recipes/`. Если в ингредиентах рецепта есть совпадения со значениями `ALLERGENS` (из cook.config), то эти аллергены будут записаны в поля `allergens`; иначе поле останется `allergens: null`. Поля `cuisine`, `servings`, `minutes`, `tags`, `kcal` (у ингредиентов) **НЕ** заполняются скриптом, их надо вводить вручную. `unit`, `qty` могут заполниться неверно
+Или: 
+
+Заполнить список `recipes_urls` и запустить:
+```
+python -m scripts.parse_recipes
+```
+
+Скрипт запарсит рецепт и сохранит его в `data/recipes/`. 
+1. Если в ингредиентах рецепта есть совпадения со значениями `ALLERGENS` (из cook.config), то эти аллергены будут записаны в поля `allergens`; иначе поле `allergens: []`. 
+2. `minutes` & `servings`. Скрипт ищет упоминания на странице рецепта. Если находит, подставляет их. Если нет (у некоторых рецептов нет ни указания порций, ни указания времени приготовления), подставляет значения по умолчанию: `minutes` = 30, `servings` = 2.
+3. Поля `cuisine`, `tags`, `kcal` **НЕ** заполняются скриптом, их надо вводить вручную. `unit`, `qty` могут заполниться неверно, так как формат не фиксирован на сайте.
+
+Если вы получили: *ERROR:scripts.parse_recipe: <url> поля 'instructions'/'instructions_list' пустые — не удалось спарсить инструкции*, то проверьте ссылку (существует ли по ней рецепт) или используйте другую ссылку.
