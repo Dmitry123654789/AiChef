@@ -8,6 +8,7 @@ minutes: 60
 allergens:
 - gluten
 tags: ["завтрак", "каша", "диетическое"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/461/big_460352.jpg
 ingredients:
 - name: Хлопья овсяные (долгой варки)
   qty: 70

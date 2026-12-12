@@ -10,6 +10,7 @@ allergens:
 - milk
 - eggs
 tags: ["второе блюдо", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/484/big_483636.jpg
 ingredients:
 - name: Куриное филе
   qty: 850

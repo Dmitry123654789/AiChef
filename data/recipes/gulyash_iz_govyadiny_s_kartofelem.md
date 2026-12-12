@@ -7,6 +7,7 @@ servings: 4
 minutes: 120
 allergens: []
 tags: ["второе блюдо", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/525/big_524971.jpg
 ingredients:
 - name: Говядина
   qty: 600

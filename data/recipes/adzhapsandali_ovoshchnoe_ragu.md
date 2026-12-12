@@ -7,6 +7,7 @@ servings: 3
 minutes: 60
 allergens: []
 tags: ["второе блюдо", "вегетарианское", "овощное"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/730/big_729158.jpg
 ingredients:
 - name: Баклажаны
   qty: 350

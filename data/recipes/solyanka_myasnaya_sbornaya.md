@@ -8,6 +8,7 @@ minutes: 30
 allergens:
 - milk
 tags: ["суп", "первое блюдо", "обед", "мясное"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/92/big_91737.jpg
 ingredients:
 - name: Колбаса копченая
   qty: 200
@@ -43,7 +44,7 @@ ingredients:
   qty: 2
   unit: ст. ложки
   kcal: 50
-  allergens: []
+  allergens: null
 - name: Бульонные кубики (если используется вода)
   qty: 2
   unit: шт.

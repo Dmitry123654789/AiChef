@@ -10,6 +10,7 @@ allergens:
 - eggs
 - gluten
 tags: ["десерт", "выпечка", "шоколад"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/52/big_51712.jpg
 ingredients:
 - name: Масло сливочное
   qty: 180

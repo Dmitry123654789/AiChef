@@ -7,6 +7,7 @@ servings: 6
 minutes: 105
 allergens: []
 tags: ["второе блюдо", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/23/big_22508.jpg
 ingredients:
 - name: Говядина (задняя часть) или свинина (лопатка, шея)
   qty: 500
@@ -37,7 +38,7 @@ ingredients:
   qty: 60
   unit: г
   kcal: 50
-  allergens: []
+  allergens: null
 - name: Растительное масло
   qty: 3
   unit: ст. ложки

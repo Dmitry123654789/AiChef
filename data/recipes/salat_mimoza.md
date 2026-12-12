@@ -9,6 +9,7 @@ allergens:
 - fish
 - eggs
 tags: ["салат", "рыбное", "обед", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/52/big_51377.jpg
 ingredients:
 - name: Рыба консервированная в масле (горбуша, сайра и т.п.)
   qty: 1

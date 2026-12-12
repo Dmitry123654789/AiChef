@@ -9,6 +9,7 @@ allergens:
 - eggs
 - milk
 tags: ["второе блюдо", "вегетарианское", "запеканка"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/808/big_807503.jpg
 ingredients:
 - name: Кабачки молодые
   qty: 850

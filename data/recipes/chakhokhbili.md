@@ -7,6 +7,7 @@ servings: 7
 minutes: 60
 allergens: []
 tags: ["второе блюдо", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/15/big_14092.jpg
 ingredients:
 - name: Курица домашняя
   qty: 1

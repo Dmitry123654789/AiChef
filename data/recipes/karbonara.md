@@ -7,6 +7,7 @@ servings: 5
 minutes: 15
 allergens: ["gluten", "milk", "eggs"]
 tags: ["паста", "ужин", "обед"]
+photo_url: https://images.gastronom.ru/TqvoFX-RMDDiEazL4cMR2LwKsBTB9MHM_0DehJUqiEs/pr:recipe-cover-image/g:ce/rs:auto:0:0:0/L2Ntcy9hbGwtaW1hZ2VzLzYwZjQ3Y2FiLWRiYzAtNDUxZi1hMTQ4LTJmZDNmZDMzMzA0Mi5qcGc.webp
 ingredients:
   - name: "Спагетти"
     qty: 400

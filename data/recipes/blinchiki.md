@@ -7,6 +7,7 @@ servings: 6
 minutes: 30
 allergens: ["gluten", "milk", "eggs"]
 tags: ["завтрак", "блины", "десерт"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/84/big_83556.jpg
 ingredients:
   - name: "Мука"
     qty: 150

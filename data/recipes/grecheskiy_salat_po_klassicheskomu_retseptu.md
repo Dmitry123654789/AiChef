@@ -7,6 +7,7 @@ servings: 4
 minutes: 20
 allergens: ["milk"]
 tags: ["салат", "второе блюдо", "обед", "ужин", "вегетарианское"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/254/big_253415.jpg
 ingredients:
 - name: Помидоры
   qty: 3

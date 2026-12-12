@@ -9,6 +9,7 @@ allergens:
 - milk
 - eggs
 tags: ["десерт"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/6/big_5408.jpg
 ingredients:
 - name: Молоко
   qty: 1.5

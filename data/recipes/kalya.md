@@ -8,6 +8,7 @@ minutes: 60
 allergens:
 - fish
 tags: ["суп", "первое блюдо", "рыбное", "обед"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/760/big_759617.jpg
 ingredients:
 - name: Судак
   qty: 1.5

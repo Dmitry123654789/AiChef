@@ -7,6 +7,7 @@ servings: 6
 minutes: 100
 allergens: []
 tags: ["суп", "первое блюдо", "обед"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/25/big_24907.jpg
 ingredients:
 - name: Говядина
   qty: 500

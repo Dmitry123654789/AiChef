@@ -7,6 +7,7 @@ servings: 2
 minutes: 15
 allergens: []
 tags: ["напиток"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/573/big_572943.jpg
 ingredients:
 - name: Сок виноградный
   qty: 400

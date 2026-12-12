@@ -8,6 +8,7 @@ minutes: 75
 allergens:
 - fish
 tags: ["второе блюдо", "рыбное", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/813/big_812289.jpg
 ingredients:
 - name: Рыбное филе
   qty: 300

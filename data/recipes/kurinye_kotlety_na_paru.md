@@ -9,7 +9,8 @@ allergens:
 - gluten
 - milk
 - eggs
-tags: ["второе блюдо", "диетическое"]
+tags: ["второе блюдо", "диетическое", "детское"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/17/big_16856.jpg
 ingredients:
 - name: Куриная грудка
   qty: 500

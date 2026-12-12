@@ -7,6 +7,7 @@ servings: 5
 minutes: 60
 allergens: ["eggs", "gluten", "milk"]
 tags: ["второе блюдо", "обед", "ужин"]
+photo_url: https://images.gastronom.ru/hZzqxXj0hexZ9UVswwbqipdeUZb6Eb30u4SpJcaKbdk/pr:recipe-cover-image/g:ce/rs:auto:0:0:0/L2Ntcy9hbGwtaW1hZ2VzL2VkZGI1OTIzLTIyOTEtNDc2ZC1iZmEzLTUwZTJkZWNlY2YxZi5qcGc.webp
 ingredients:
   - name: "Говяжий фарш"
     qty: 700

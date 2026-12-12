@@ -12,6 +12,7 @@ allergens:
 - nuts
 - mustard
 tags: ["салат", "второе блюдо", "обед", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/38/big_37782.jpg
 ingredients:
 - name: курица филе
   qty: 250

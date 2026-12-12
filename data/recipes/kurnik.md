@@ -10,6 +10,7 @@ allergens:
 - milk
 - eggs
 tags: ["выпечка", "пирог"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/158/big_157196.jpg
 ingredients:
 - name: Куриное филе
   qty: 500

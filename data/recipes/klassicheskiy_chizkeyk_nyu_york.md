@@ -9,6 +9,7 @@ allergens:
 - milk
 - eggs
 tags: ["десерт", "выпечка", "сладкое"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/344/big_343143.jpg
 ingredients:
 - name: Печенье песочное
   qty: 150

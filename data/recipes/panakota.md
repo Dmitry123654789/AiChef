@@ -7,6 +7,7 @@ servings: 6
 minutes: 390
 allergens: ["milk"]
 tags: ["десерт"]
+photo_url: https://images.gastronom.ru/I_p85IL8dLsa9FoCNIe2-65CXAEl3f3U5gAXsk7E_9s/pr:recipe-cover-image/g:ce/rs:auto:0:0:0/L2Ntcy9hbGwtaW1hZ2VzLzg2NmNmNTEwLWFmN2EtNDE0YS04MjQ3LTA1NWNiZmMzYjZkYy5qcGc.webp
 ingredients:
   - name: "Сливки 20%"
     qty: 500

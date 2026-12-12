@@ -9,6 +9,7 @@ allergens:
 - milk
 - eggs
 tags: ["десерт"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/345/big_344489.jpg
 ingredients:
 - name: Печенье «Савоярди»
   qty: 40

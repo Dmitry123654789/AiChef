@@ -10,6 +10,7 @@ allergens:
 - milk
 - eggs
 tags: ["второе блюдо", "обед", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/170/big_169091.jpg
 ingredients:
 - name: Яйца
   qty: 2
@@ -59,7 +60,7 @@ ingredients:
   qty: 0
   unit: по вкусу
   kcal: 0
-  allergens: []
+  allergens: null
 - name: Лук (большой)
   qty: 1
   unit: шт.
@@ -69,21 +70,6 @@ ingredients:
   qty: 3
   unit: зубчика
   kcal: 12
-  allergens: []
-- name: Базилик сухой или свежий
-  qty: 0
-  unit: по вкусу
-  kcal: 0
-  allergens: []
-- name: Соль
-  qty: 0
-  unit: по вкусу
-  kcal: 0
-  allergens: []
-- name: Перец молотый
-  qty: 0
-  unit: по вкусу
-  kcal: 0
   allergens: []
 - name: Молоко
   qty: 500
@@ -112,16 +98,6 @@ ingredients:
     - name: Безлактозное сливочное масло
       kcal: 430
       allergens: []
-- name: Соль
-  qty: 0
-  unit: по вкусу
-  kcal: 0
-  allergens: []
-- name: Орех мускатный
-  qty: 0
-  unit: по вкусу
-  kcal: 0
-  allergens: []
 - name: Соль
   qty: 1
   unit: ч. ложка

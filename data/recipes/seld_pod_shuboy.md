@@ -9,6 +9,7 @@ allergens:
 - fish
 - eggs
 tags: ["салат", "обед", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/909/big_908302.jpg
 ingredients:
 - name: Сельдь слабосолёная
   qty: 510

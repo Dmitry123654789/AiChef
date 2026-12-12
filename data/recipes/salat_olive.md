@@ -8,6 +8,7 @@ minutes: 60
 allergens:
 - eggs
 tags: ["салат", "обед", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/51/big_50848.jpg
 ingredients:
 - name: Картофель отварной
   qty: 400

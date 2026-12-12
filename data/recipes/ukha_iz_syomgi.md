@@ -8,6 +8,7 @@ minutes: 105
 allergens:
 - fish
 tags: ["суп", "первое блюдо", "рыбное", "обед"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/270/big_269749.jpg
 ingredients:
 - name: Набор для ухи (голова семги, плавники и хвост)
   qty: 600

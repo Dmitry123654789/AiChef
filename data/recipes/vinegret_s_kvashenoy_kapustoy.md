@@ -7,6 +7,7 @@ servings: 6
 minutes: 25
 allergens: []
 tags: ["салат", "вегетарианское", "обед", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/254/big_253422.jpg
 ingredients:
 - name: Свекла отварная
   qty: 3

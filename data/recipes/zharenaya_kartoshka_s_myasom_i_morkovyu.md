@@ -7,6 +7,7 @@ servings: 3
 minutes: 45
 allergens: []
 tags: ["второе блюдо", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/619/big_618557.jpg
 ingredients:
 - name: Картофель
   qty: 600

@@ -7,6 +7,7 @@ servings: 8
 minutes: 120
 allergens: ["milk"]
 tags: ["суп", "обед", "первое блюдо", "основное блюдо"]
+photo_url: https://images.gastronom.ru/t04XRzArfXBRIfJRdGUDnknZXBjudkVoQ7jRzPSuI_w/pr:recipe-cover-image/g:ce/rs:auto:0:0:0/L2Ntcy9hbGwtaW1hZ2VzLzE1ODBlNWVjLWY2MmItNDFjYi1iNDU5LTY3YjliNGM2YWZmMC5wbmc.webp
 ingredients:
   - name: "Свинина"
     qty: 1000

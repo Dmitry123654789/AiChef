@@ -12,6 +12,7 @@ allergens:
 - nuts
 - peanuts
 tags: ["выпечка", "завтрак"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/88/big_87923.jpg
 ingredients:
 - name: Молоко
   qty: 0.5

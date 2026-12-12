@@ -7,6 +7,7 @@ servings: 4
 minutes: 60
 allergens: []
 tags: ["второе блюдо", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/20/big_19055.jpg
 ingredients:
 - name: Свинина
   qty: 0.5
@@ -57,7 +58,7 @@ ingredients:
   qty: 5
   unit: ст. л.
   kcal: 100
-  allergens: []
+  allergens: null
 ---
 
 ## Рецепт

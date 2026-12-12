@@ -7,6 +7,7 @@ servings: 6
 minutes: 150
 allergens: []
 tags: ["второе блюдо", "обед", "ужин"]
+photo_url: https://images.gastronom.ru/pydjX7GPI40fhFqj0B0bMEprslvhrxYFCEK_-CSGV0k/pr:recipe-cover-image/g:ce/rs:auto:0:0:0/L2Ntcy9hbGwtaW1hZ2VzLzFmODgzZWIzLWY5MWYtNDc0Mi04ZmUzLWNjMGExMjQ5Zjg4Yy5qcGc.webp
 ingredients:
   - name: "Мякоть баранины"
     qty: 600

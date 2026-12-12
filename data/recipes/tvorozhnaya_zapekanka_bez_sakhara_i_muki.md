@@ -10,6 +10,7 @@ allergens:
 - milk
 - eggs
 tags: ["десерт", "диетическое"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/416/big_415861.jpg
 ingredients:
 - name: Творог
   qty: 400

@@ -8,6 +8,7 @@ minutes: 80
 allergens:
 - milk
 tags: ["суп", "первое блюдо", "обед"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/67/big_66663.jpg
 ingredients:
 - name: Свинина (лопаточная или шейная часть)
   qty: 500
@@ -34,11 +35,11 @@ ingredients:
   unit: шт.
   kcal: 64
   allergens: []
-- name: Томатная паста или помидоры свежие
+- name: Томатная паста
   qty: 1
   unit: ст. ложка
   kcal: 16
-  allergens: []
+  allergens: null
 - name: Масло растительное
   qty: 2
   unit: ст. ложки

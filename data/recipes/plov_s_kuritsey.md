@@ -7,6 +7,7 @@ servings: 8
 minutes: 55
 allergens: []
 tags: ["второе блюдо", "плов", "обед", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/334/big_333955.jpg
 ingredients:
 - name: Филе куриное
   qty: 1

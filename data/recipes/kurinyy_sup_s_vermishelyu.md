@@ -7,6 +7,7 @@ servings: 6
 minutes: 60
 allergens: ["gluten"]
 tags: ["суп", "первое блюдо", "обед"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/208/big_207102.jpg
 ingredients:
 - name: Филе куриное
   qty: 500

@@ -10,6 +10,7 @@ allergens:
 - eggs
 - nuts
 tags: ["десерт", "выпечка"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/199/big_198752.jpg
 ingredients:
 - name: Тесто слоеное бездрожжевое
   qty: 250

@@ -9,6 +9,7 @@ allergens:
 - soy
 - seafood
 tags: ["суп", "первое блюдо", "обед", "ужин", "острое"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/840/big_839989.jpg
 ingredients:
 - name: Кокосовое молоко
   qty: 200
@@ -44,7 +45,7 @@ ingredients:
   qty: 30
   unit: г
   kcal: 25
-  allergens: []
+  allergens: null
 - name: Мята свежая
   qty: 2
   unit: веточки

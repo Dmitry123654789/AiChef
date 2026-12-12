@@ -10,6 +10,7 @@ allergens:
 - milk
 - eggs
 tags: ["выпечка", "пирог"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/460/big_459982.jpg
 ingredients:
 - name: Мука пшеничная
   qty: 550

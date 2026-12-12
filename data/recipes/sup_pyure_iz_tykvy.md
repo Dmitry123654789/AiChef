@@ -8,6 +8,7 @@ minutes: 50
 allergens:
 - celery
 tags: ["суп", "первое блюдо", "обед"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/77/big_76376.jpg
 ingredients:
 - name: Тыква
   qty: 400

@@ -9,6 +9,7 @@ allergens:
 - gluten
 - milk
 tags: ["второе блюдо", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/446/big_445787.jpg
 ingredients:
 - name: Говядина
   qty: 500

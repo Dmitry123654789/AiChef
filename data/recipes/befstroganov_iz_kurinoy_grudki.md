@@ -10,6 +10,7 @@ allergens:
 - milk
 - mustard
 tags: ["второе блюдо", "обед", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/42/big_41966.jpg
 ingredients:
 - name: Филе куриное (грудка)
   qty: 500

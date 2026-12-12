@@ -9,6 +9,7 @@ allergens:
 - milk
 - eggs
 tags: ["завтрак"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/487/big_486215.jpg
 ingredients:
 - name: Яйца
   qty: 4

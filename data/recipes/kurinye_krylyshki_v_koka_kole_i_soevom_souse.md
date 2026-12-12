@@ -9,6 +9,7 @@ allergens:
 - soy
 - sesame
 tags: ["второе блюдо", "ужин"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/679/big_678254.jpg
 ingredients:
 - name: Куриные крылышки
   qty: 570

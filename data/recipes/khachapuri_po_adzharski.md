@@ -10,6 +10,7 @@ allergens:
 - milk
 - eggs
 tags: ["выпечка", "второе блюдо"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/261/big_260886.jpg
 ingredients:
 - name: Молоко
   qty: 125

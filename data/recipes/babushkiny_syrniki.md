@@ -6,7 +6,8 @@ cuisine: русская
 servings: 4
 minutes: 20
 allergens: [gluten, milk, eggs]
-tags: ["завтрак", "десерт"]
+tags: ["завтрак", "десерт", "детское"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/81/big_80566.jpg
 ingredients:
 - name: Творог
   qty: 300

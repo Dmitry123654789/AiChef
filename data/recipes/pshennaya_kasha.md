@@ -8,6 +8,7 @@ minutes: 35
 allergens:
 - milk
 tags: ["завтрак", "каша"]
+photo_url: https://www.russianfood.com/dycontent/images_upl/26/big_25173.jpg
 ingredients:
 - name: Пшено
   qty: 1
