@@ -242,7 +242,7 @@ def test_search_respects_limit(monkeypatch):
 def test_build_index_writes_payload(tmp_path, monkeypatch):
     monkeypatch.setattr(rag, "load_recipes", lambda: [_parsed()])
     idx_path = tmp_path / "index.json"
-    monkeypatch.setattr(rag, "INDEX_PATH", idx_path)
+    monkeypatch.setattr(rag, "RECIPES_INDEX_PATH", idx_path)
 
     emb = FakeEmbedder((0.1,) * 8)
     summary = rag.build_index(embedder=emb)
@@ -260,7 +260,7 @@ def test_build_index_writes_payload(tmp_path, monkeypatch):
 def test_build_index_reports_duplicate_ids(tmp_path, monkeypatch):
     r = _parsed()
     monkeypatch.setattr(rag, "load_recipes", lambda: [r, r])
-    monkeypatch.setattr(rag, "INDEX_PATH", tmp_path / "index.json")
+    monkeypatch.setattr(rag, "RECIPES_INDEX_PATH", tmp_path / "index.json")
 
     summary = rag.build_index(embedder=FakeEmbedder((0.1,) * 8))
 
@@ -279,7 +279,7 @@ def test_build_index_reuses_cache(tmp_path, monkeypatch):
     """Повторный build_index не должен эмбеддить то же самое дважды."""
     monkeypatch.setattr(rag, "load_recipes", lambda: [_parsed()])
     idx_path = tmp_path / "index.json"
-    monkeypatch.setattr(rag, "INDEX_PATH", idx_path)
+    monkeypatch.setattr(rag, "RECIPES_INDEX_PATH", idx_path)
 
     emb1 = FakeEmbedder((0.1,) * 8)
     rag.build_index(embedder=emb1)

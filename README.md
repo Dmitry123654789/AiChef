@@ -38,32 +38,60 @@ Set-Location 'C:\Users\tchel\Desktop\Codex\shef\aishef'
 ## RAG
 
 ### Как работает RAG
-RAG ищет подходящие рецепты по запросу на естественном языке. Рецепты из `data/recipes/*.md` разбиваются на чанки, для них считаются эмбеддинги через Yandex Cloud и складываются в локальный индекс `data/index/index.json`. При запросе считается косинусная близость между эмбеддингом запроса и чанками; с учётом запрещённых аллергенов возвращаются лучшие рецепты в виде `RecipeHit`. Функция поиска: `cook.rag.search_recipe` (она же `cook.rag.search`).
+RAG ищет подходящие рецепты и советы по запросу на естественном языке. Есть два
+независимых индекса, общая логика — в `cook/rag_common.py`:
+- Рецепты (`cook/rag.py`): `data/recipes/*.md` → чанки → эмбеддинги → `data/index/recipes.json`.
+  Поиск: `cook.rag.search_recipe`.
+- Советы (`cook/rag_advices.py`): `data/advices/*.md` → чанки → эмбеддинги → `data/index/advices.json`.
+  Поиск: `cook.rag_advices.search_advice`.
+
+Эмбеддинги считаются через Yandex Cloud разными моделями для документов и запросов:
+`text-embeddings-v2-doc` и `text-embeddings-v2-query` (`DOC_EMBEDDING_MODEL` /
+`QUERY_EMBEDDING_MODEL`), размерность `EMBEDDING_DIM = 256`. При запросе считается
+косинусная близость и возвращаются лучшие попадания.
 
 ### Индексация
-- На каждый рецепт создаётся 2 чанка: `Ингредиенты` (title, кухня, время, порции, теги + ингредиенты с аллергенами и заменами) и `Рецепт` (шаги приготовления).
-- Аллергены делятся на `hard` (нельзя убрать заменой) и `removable_allergens` (soft, убираются заменой).
+- Рецепты: 2 чанка на рецепт — `Ингредиенты` (метаданные + ингредиенты с аллергенами
+  и заменами) и `Рецепт` (шаги). Аллергены делятся на `hard` (`allergens`, не убрать
+  заменой) и `soft` (`removable_allergens`, убираются заменой).
+- Советы: md-файл разбирается по front-matter (`title`, `source_note`,
+  `related_recipe_ids`), затем по `##` (тема) и `###` (вопрос); на каждый `###` — чанк.
 - Кэш эмбеддингов по sha256-хэшу текста чанка: неизменённые чанки не пересчитываются.
-- Запись индекса атомарная (`tmp` + `os.replace`).
-- Формат `index.json`: `version`, `model_doc`, `dim`, `built_at`, `chunks[]` (каждый чанк с `embedding`).
-- Смена модели или размерности (`dim`) автоматически вызывает полную переиндексацию.
+  Запись индекса атомарная (`tmp` + `os.replace`).
+- Формат `index.json`: `version`, `model_doc`, `dim`, `built_at`, `chunks[]`
+  (у советов ещё `kind: "advices"`). Смена модели или размерности вызывает полную
+  переиндексацию.
+
+### Поиск
+- `search_recipe(query, banned=(), limit=5, min_score=0.30, relative_cutoff=0.70)`:
+  фильтрует `hard`-аллергены из `banned`, `soft` оставляет и помечает; дедуп по
+  `recipe_id`; для чанка `Ингредиенты` подклеивает шаги. Возвращает `RecipeHit`.
+- `search_advice(query, limit=5, min_score=0.30, relative_cutoff=0.70)`: возвращает
+  `AdviceHit` (тема, вопрос, текст).
+- Порог = `max(min_score, top_score * relative_cutoff)`
+  (`DEFAULT_MIN_SCORE = 0.30`, `RELATIVE_CUTOFF = 0.70`).
 
 ### Как запустить и проверить
-Собрать индекс (нужен `.env` с `YANDEX_FOLDER_ID` и `YANDEX_API_KEY`):
+Собрать индексы (нужен `.env` с `YANDEX_FOLDER_ID` и `YANDEX_API_KEY`):
 ```
 python -m cook.rag build-index
+python -m cook.rag_advices build-index
 ```
 Переиндексировать всё, игнорируя кэш:
 ```
 python -m cook.rag build-index --force
+python -m cook.rag_advices build-index --force
 ```
-Индекс хранится в `data/index/index.json` (в `.gitignore`).
+Поиск по советам из CLI:
+```
+python -m cook.rag_advices search "почему опадает бисквит"
+```
+Индексы хранятся в `data/index/recipes.json` и `data/index/advices.json` (в `.gitignore`).
 
-Посмотреть результаты поиска:
+Посмотреть результаты поиска по рецептам:
 ```
 python -m scripts.check_rag
 ```
-Скрипт прогоняет вопросы из `CASES` и печатает Markdown-таблицу (`id | вопрос | ожидаемый источник | результат поиска | banned | score`). Кейсы: А1–А9 — ответ есть в корпусе; Б1–Б6 — ответа нет; С1–С4 — ограничения по аллергенам (`banned`).
 
 ## Схема
 

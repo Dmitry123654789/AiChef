@@ -44,6 +44,7 @@ class RecipeHit(TypedDict):
     title: str
     source_url: str | None
     section: str             # раздел документа, откуда взят фрагмент
+    text: str                # рецепт
     score: float
 
 

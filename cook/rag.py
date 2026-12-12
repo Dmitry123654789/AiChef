@@ -1,34 +1,36 @@
 """RAG по рецептам: индекс и поиск с источником и разделом."""
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import math
-import os
 
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from functools import lru_cache
-from pathlib import Path
 
 
 from cook.config import (
     DOC_EMBEDDING_MODEL,
     EMBEDDING_DIM,
-    INDEX_PATH,
-    QUERY_EMBEDDING_MODEL,
+    RECIPES_INDEX_PATH,
     RECIPES_DIR,
 )
-from cook.llm import build_client
+from cook.rag_common import (
+    get_embedder, 
+    text_hash, 
+    YandexEmbedder, 
+    atomic_write, 
+    load_previous_index,
+    DEFAULT_MIN_SCORE,
+    RELATIVE_CUTOFF,
+)
 from cook.recipes import load_recipes
 from cook.schemas import RecipeHit
 
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MIN_SCORE = 0.30      # абсолютный порог косинуса
-RELATIVE_CUTOFF = 0.70        # отсекаем всё, что ниже top_score * 0.7
 
 @dataclass
 class Chunk:
@@ -67,9 +69,6 @@ def _ingredient_profile(recipe: dict) -> tuple[list[str], list[str]]:
     soft -= hard
     return sorted(hard), sorted(soft)
 
-# ---------------------------------------------------------------------------
-# Чанкинг
-# ---------------------------------------------------------------------------
 
 def _make_chunks(recipe: dict) -> list[Chunk]:
     """Два чанка на рецепт: 'Ингредиенты' (с метаданными) и 'Рецепт'."""
@@ -125,100 +124,12 @@ def _make_chunks(recipe: dict) -> list[Chunk]:
     return chunks
 
 
-# ---------------------------------------------------------------------------
-# Хэш и кэш эмбеддингов
-# ---------------------------------------------------------------------------
-
-def _text_hash(text: str) -> str:
-
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
 def _chunk_hash(chunk: Chunk) -> str:
-    return _text_hash(chunk.text)
+    return text_hash(chunk.text)
 
-
-def _load_previous_index() -> dict | None:
-    if not INDEX_PATH.exists():
-        return None
-    try:
-        return json.loads(INDEX_PATH.read_text(encoding="utf-8"))
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("Старый индекс не читается (%s) — соберём заново", exc)
-        return None
-
-
-# ---------------------------------------------------------------------------
-# Yandex Embeddings
-# ---------------------------------------------------------------------------
-
-class YandexEmbedder:
-    """Обёртка над OpenAI-совместимым клиентом Yandex для эмбеддингов."""
-
-    def __init__(
-        self,
-        client,
-        *,
-        doc_model: str = DOC_EMBEDDING_MODEL,
-        query_model: str = QUERY_EMBEDDING_MODEL,
-        dimensions: int = EMBEDDING_DIM,
-    ):
-        self._client = client
-        self._doc_model = doc_model
-        self._query_model = query_model
-        self._dimensions = dimensions
-        self.doc_api_calls = 0
-        self.query_api_calls = 0
-
-    def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        if not texts:
-            return []
-        result: list[list[float]] = []
-        for text in texts:                # цикл по одному тексту
-            self.doc_api_calls += 1
-            response = self._client.embeddings.create(
-                input=text,
-                model=self._doc_model,
-                dimensions=self._dimensions,
-                encoding_format="float",
-            )
-            result.append(response.data[0].embedding)
-        return result
-
-    @lru_cache(maxsize=256)
-    def embed_query(self, text: str) -> tuple[float, ...]:
-        """Эмбеддинг запроса; кэшируется в процессе (одинаковые запросы — 0 вызовов)."""
-        self.query_api_calls += 1
-        response = self._client.embeddings.create(
-            input=text,
-            model=self._query_model,
-            dimensions=self._dimensions,
-            encoding_format="float",
-        )
-        return tuple(response.data[0].embedding)
-
-
-@lru_cache(maxsize=1)
-def _get_embedder() -> YandexEmbedder:
-    return YandexEmbedder(build_client())
-
-
-# ---------------------------------------------------------------------------
-# Запись индекса
-# ---------------------------------------------------------------------------
-
-def _atomic_write(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
-
-
-# ---------------------------------------------------------------------------
-# build_index
-# ---------------------------------------------------------------------------
 
 def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) -> dict:
-    embedder = embedder or _get_embedder()
+    embedder = embedder or get_embedder()
 
     recipes = load_recipes()
     if not recipes:
@@ -248,7 +159,7 @@ def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) 
         raise RuntimeError("Индекс пуст: нет ни одного чанка")
 
     # 2. Кэш эмбеддингов по хэшу из предыдущего индекса
-    prev = _load_previous_index()
+    prev = load_previous_index(RECIPES_INDEX_PATH)
     cache: dict[str, list[float]] = {}
     if prev and not force:
         if (
@@ -263,7 +174,7 @@ def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) 
         else:
             for old in prev.get("chunks", []):
                 try:
-                    cache[_text_hash(old["text"])] = old["embedding"]
+                    cache[text_hash(old["text"])] = old["embedding"]
                 except (KeyError, TypeError):
                      continue
 
@@ -298,7 +209,7 @@ def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) 
         "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "chunks": chunks_out,
     }
-    _atomic_write(INDEX_PATH, payload)
+    atomic_write(RECIPES_INDEX_PATH, payload)
     _load_index.cache_clear()  # сбросить кэш, если build_index вызван в том же процессе
 
     summary = {
@@ -317,33 +228,39 @@ def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) 
 
 @lru_cache(maxsize=1)
 def _load_index() -> dict:
-    if not INDEX_PATH.exists():
+    if not RECIPES_INDEX_PATH.exists():
         raise RuntimeError(
-            f"Индекс не найден: {INDEX_PATH}. "
+            f"Индекс не найден: {RECIPES_INDEX_PATH}. "
             f"Запустите: python -m cook.rag build-index"
         )
-    return json.loads(INDEX_PATH.read_text(encoding="utf-8"))
+    return json.loads(RECIPES_INDEX_PATH.read_text(encoding="utf-8"))
 
 
 def search_recipe(
     query: str,
-    banned=(),  
+    banned=(),
     limit: int = 5,
     min_score: float = DEFAULT_MIN_SCORE,
     relative_cutoff: float = RELATIVE_CUTOFF,
     *,
     embedder: YandexEmbedder | None = None,
- ) -> list[RecipeHit]:
+) -> list[RecipeHit]:
     if not query or not query.strip():
         return []
     
-    embedder = embedder or _get_embedder()
+    embedder = embedder or get_embedder()
 
     banned_set = set(banned or ())
     index = _load_index()
     chunks = index.get("chunks", [])
     if not chunks:
         return []
+
+    steps_by_doc: dict[str, str] = {
+        c["doc_id"]: c["text"]
+        for c in chunks
+        if c.get("section") == "Рецепт"
+    }
 
     query_vec = embedder.embed_query(query)
     q_norm = math.sqrt(sum(x * x for x in query_vec))
@@ -381,13 +298,20 @@ def search_recipe(
         if rid in seen_recipes:
             continue
         seen_recipes.add(rid)
+
+        text = c["text"]
+        if c["section"] == "Ингредиенты":
+            steps = steps_by_doc.get(rid)
+            if steps:
+                text = f"{text}\n\n{steps}"
+
         hits.append(RecipeHit(
             recipe_id=rid,
             title=c["title"],
             source_url=c.get("source_url"),
             section=c["section"],
+            text=text,
             score=round(float(score), 4),
-        #  requires_substitutions=soft_hit,
         ))
         if len(hits) >= limit:
             break
