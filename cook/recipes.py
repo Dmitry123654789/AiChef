@@ -121,6 +121,7 @@ def parse_recipe(text: str, path=None) -> dict | None:
             'minutes': meta['minutes'],
             'allergens': _check_allergens_code(meta.get('allergens') or [], 'recipe'),
             'tags': meta.get('tags') or [],
+            'photo_url': meta.get('photo_url') or '',
             'ingredients': ingredients,
             'steps': steps,
         }

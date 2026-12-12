@@ -33,6 +33,7 @@ class Recipe(TypedDict):
     minutes: int
     allergens: list          # аллергены блюда целиком
     tags: list
+    photo_url: str           # ссылка на фото блюда ("" если не найдена)
     ingredients: list        # список RecipeIngredient
     steps: list
 

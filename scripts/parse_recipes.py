@@ -318,6 +318,7 @@ def parse_recipe(url: str) -> dict:
         "minutes": minutes,
         "allergens": recipe_allergens,
         "tags": [],
+        "photo_url": data.get("image") or "",
         "ingredients": ingredients,
         "body": body,
     }
