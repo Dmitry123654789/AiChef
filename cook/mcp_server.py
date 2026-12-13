@@ -26,7 +26,6 @@ async def shopping_list(
     Например: {"servings":1,"ingredients":[{"query":"морковь","amount":500,"unit":"г"}]}.
     """
     if recipe_query:
-        # Поиск в базе определяет состав, даже если модель продублировала название блюда.
         return await shop_recipe(servings, query=recipe_query, recipe_id=None)
     if recipe_id and recipe_id != load_recipe()["id"]:
         return await shop_recipe(servings, query=None, recipe_id=recipe_id)

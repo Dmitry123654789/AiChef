@@ -3,7 +3,13 @@
 Результат проверок воспроизводим.
 Цены в блюдо ставит закупщик (agents/buyer.py) после запроса к MCP ВкусВилла.
 """
+import math
+import re
+
 from cook.config import allergen_label
+
+PIECE_UNITS = ('шт.', 'шт', 'зубч.', 'веточки', 'головки', 'стручок')
+SPOONS = {'ч.л.': 5, 'ст.л.': 15}
 
 
 def check_allergens(ingredients: list[dict], banned) -> dict:
@@ -47,13 +53,17 @@ def build_dish(recipe: dict, people: int, banned=()) -> dict:
         ing = _substitute(raw, banned)
         ingredients.append({
             'name': ing['name'],
-            'qty': round(ing['qty'] * k, 1),
+            'qty': (math.ceil(round(ing['qty'] * k, 2)) if ing['unit'] in PIECE_UNITS
+                    else round(ing['qty'] * k, 1)),
             'unit': ing['unit'],
             'price': None,
             'xml_id': None,
             'kcal': round(ing['kcal'] * k),
             'allergens': ing.get('allergens'),
             'replaced_from': ing.get('replaced_from'),
+            'buy': None,
+            'buy_unit': None,
+            'unit_price': None,
         })
     kcal_total = sum(i['kcal'] for i in ingredients)
     return {
@@ -73,33 +83,64 @@ def build_dish(recipe: dict, people: int, banned=()) -> dict:
     }
 
 
-def build_cart(dishes: list[dict], removed=()) -> dict:
+def name_key(name: str) -> str:
+    """«Масло растительное» и «растительное масло» — один продукт."""
+    return ' '.join(sorted(re.findall(r'\w+', name.casefold().replace('ё', 'е'))))
+
+
+def build_cart(dishes: list[dict], removed=(), by_product: bool = True) -> dict:
     """Сводная корзина по всем блюдам на холсте.
 
     removed: названия продуктов, которые пользователь убрал из корзины.
     Убранный продукт, которого больше нет ни в одном блюде, из списка выпадает.
     Цена None означает, что закупщик ещё не нашёл товар; в итог такие позиции не входят.
+    by_product=False — без объединения по товару и единицам (так считает закупщик).
     """
     merged: dict[tuple, dict] = {}
     for dish in dishes:
         for ing in dish['ingredients']:
-            key = (ing['name'], ing['unit'])
+            if by_product:
+                key = ing.get('xml_id') or name_key(ing['name'])
+            else:
+                key = (name_key(ing['name']), ing['unit'])
             item = merged.setdefault(key, {
                 'name': ing['name'], 'unit': ing['unit'], 'qty': 0, 'price': None,
                 'xml_id': ing.get('xml_id'), 'allergens': ing['allergens'],
+                'buy': None, 'buy_unit': ing.get('buy_unit'),
+                'unit_price': ing.get('unit_price'), 'names': set(), 'amounts': {},
             })
-            item['qty'] = round(item['qty'] + ing['qty'], 1)
+            item['names'].add(name_key(ing['name']))
+            amounts = item['amounts']
+            amounts[ing['unit']] = round(amounts.get(ing['unit'], 0) + ing['qty'], 1)
+            item['qty'] = amounts.get(item['unit'], 0)
+            if ing['allergens'] is None:
+                item['allergens'] = None
             if ing.get('price') is not None:
                 item['price'] = (item['price'] or 0) + ing['price']
+            if ing.get('buy') is not None:
+                item['buy'] = round((item['buy'] or 0) + ing['buy'], 4)
+    for item in merged.values():
+        # упаковки целые: цена в корзине равна цене того, что уйдёт в магазин
+        if item['unit_price'] and item['buy']:
+            if item['buy_unit'] == 'шт':
+                item['buy'] = max(math.ceil(round(item['buy'], 2)), 1)
+            item['price'] = round(item['unit_price'] * item['buy'])
+        item['amount'] = ' + '.join(f'{qty:g} {unit}' for unit, qty in item.pop('amounts').items())
     all_items = sorted(merged.values(), key=lambda i: i['name'])
-    removed = set(removed)
-    items = [i for i in all_items if i['name'] not in removed]
+    removed = {name_key(name): name for name in removed}
+    items, gone = [], set()
+    for item in all_items:
+        hit = item.pop('names') & removed.keys()
+        if hit:
+            gone.update(removed[key] for key in hit)
+        else:
+            items.append(item)
     prices = [i['price'] for i in items if i['price'] is not None]
     return {
         'items': items,
         'total': sum(prices) if prices else None,
         'unknown': [i['name'] for i in items if i['allergens'] is None],
-        'removed': sorted({i['name'] for i in all_items} & removed),
+        'removed': sorted(gone),
         'link': None,
     }
 

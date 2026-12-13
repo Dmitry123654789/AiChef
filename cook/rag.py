@@ -27,23 +27,20 @@ from cook.schemas import RecipeHit
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MIN_SCORE = 0.30      # абсолютный порог косинуса
-RELATIVE_CUTOFF = 0.70        # отсекаем всё, что ниже top_score * 0.7
+DEFAULT_MIN_SCORE = 0.30
+RELATIVE_CUTOFF = 0.70
 
 @dataclass
 class Chunk:
     """Фрагмент документа: то, что индексируем и из чего строим RecipeHit."""
-    doc_id: str            # = recipe_id
+    doc_id: str
     title: str
-    section: str           # '## <Раздел>' без '## ' или 'Ингредиенты'
+    section: str
     source_url: str | None
     source_note: str | None
-    allergens: list[str]   # hard: нельзя убрать заменителем
-    removable_allergens: list[str]  # soft: убираются заменителем
+    allergens: list[str]
+    removable_allergens: list[str]
     text: str
-
-    def to_dict(self) -> dict:
-        return asdict(self)
 
 
 def _ingredient_profile(recipe: dict) -> tuple[list[str], list[str]]:
@@ -58,18 +55,13 @@ def _ingredient_profile(recipe: dict) -> tuple[list[str], list[str]]:
         if not subs:
             hard |= ing_all
             continue
-        best_sub_all = min(
-            (set(s.get("allergens") or []) for s in subs),
-            key=len,
-        )
-        soft |= (ing_all - best_sub_all)
-        hard |= best_sub_all
+        known = [set(s["allergens"]) for s in subs if s.get("allergens") is not None]
+        stuck = ing_all.intersection(*known) if known else ing_all
+        hard |= stuck
+        soft |= ing_all - stuck
     soft -= hard
     return sorted(hard), sorted(soft)
 
-# ---------------------------------------------------------------------------
-# Чанкинг
-# ---------------------------------------------------------------------------
 
 def _make_chunks(recipe: dict) -> list[Chunk]:
     """Два чанка на рецепт: 'Ингредиенты' (с метаданными) и 'Рецепт'."""
@@ -83,8 +75,6 @@ def _make_chunks(recipe: dict) -> list[Chunk]:
         removable_allergens=soft,
     )
 
-    # A. «Ингредиенты»
-    # Метаданные — префиксом к «Ингредиентам».
     meta_bits = [recipe["title"]]
     if recipe.get("cuisine"):
         meta_bits.append(f"Кухня: {recipe['cuisine']}")
@@ -94,7 +84,6 @@ def _make_chunks(recipe: dict) -> list[Chunk]:
         meta_bits.append("Теги: " + ", ".join(recipe["tags"]))
     meta_line = ". ".join(meta_bits) + "."
 
-    # Ингредиенты
     lines: list[str] = []
     for ing in recipe["ingredients"]:
         line = f"{ing['name']} — {ing['qty']} {ing['unit']} ({ing['kcal']} ккал)"
@@ -112,7 +101,6 @@ def _make_chunks(recipe: dict) -> list[Chunk]:
         **common,
     )]
 
-    # B. «Рецепт»
     steps_text = "\n".join(
         f"{i}. {step}" for i, step in enumerate(recipe["steps"], 1)
     )
@@ -125,15 +113,13 @@ def _make_chunks(recipe: dict) -> list[Chunk]:
     return chunks
 
 
-# ---------------------------------------------------------------------------
-# Хэш и кэш эмбеддингов
-# ---------------------------------------------------------------------------
-
 def _text_hash(text: str) -> str:
 
+    """Хэш текста чанка для кэша."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 def _load_previous_index() -> dict | None:
+    """Прежний индекс или None."""
     if not INDEX_PATH.exists():
         return None
     try:
@@ -142,10 +128,6 @@ def _load_previous_index() -> dict | None:
         logger.warning("Старый индекс не читается (%s) — соберём заново", exc)
         return None
 
-
-# ---------------------------------------------------------------------------
-# Yandex Embeddings
-# ---------------------------------------------------------------------------
 
 class YandexEmbedder:
     """Обёртка над OpenAI-совместимым клиентом Yandex для эмбеддингов."""
@@ -158,6 +140,7 @@ class YandexEmbedder:
         query_model: str = QUERY_EMBEDDING_MODEL,
         dimensions: int = EMBEDDING_DIM,
     ):
+        """Запоминает клиент, модели и размерность."""
         self._client = client
         self._doc_model = doc_model
         self._query_model = query_model
@@ -166,61 +149,50 @@ class YandexEmbedder:
         self.query_api_calls = 0
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        """Эмбеддинги документов по одному."""
         if not texts:
             return []
         result: list[list[float]] = []
-        for text in texts:                # цикл по одному тексту
+        for text in texts:
             self.doc_api_calls += 1
-            response = self._client.embeddings.create(
-                input=text,
-                model=self._doc_model,
-                dimensions=self._dimensions,
-                encoding_format="float",
-            )
-            result.append(response.data[0].embedding)
+            result.append(self._embed(text, self._doc_model))
         return result
+
+    def _embed(self, text: str, model: str) -> list[float]:
+        """Один запрос эмбеддинга."""
+        response = self._client.embeddings.create(
+            input=text, model=model, dimensions=self._dimensions, encoding_format="float")
+        return response.data[0].embedding
 
     @lru_cache(maxsize=256)
     def embed_query(self, text: str) -> tuple[float, ...]:
         """Эмбеддинг запроса; кэшируется в процессе (одинаковые запросы — 0 вызовов)."""
         self.query_api_calls += 1
-        response = self._client.embeddings.create(
-            input=text,
-            model=self._query_model,
-            dimensions=self._dimensions,
-            encoding_format="float",
-        )
-        return tuple(response.data[0].embedding)
+        return tuple(self._embed(text, self._query_model))
 
 
 @lru_cache(maxsize=1)
 def _get_embedder() -> YandexEmbedder:
+    """Общий на процесс эмбеддер."""
     return YandexEmbedder(build_client())
 
 
-# ---------------------------------------------------------------------------
-# Запись индекса
-# ---------------------------------------------------------------------------
-
 def _atomic_write(path: Path, payload: dict) -> None:
+    """Пишет JSON через временный файл."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, path)
 
 
-# ---------------------------------------------------------------------------
-# build_index
-# ---------------------------------------------------------------------------
-
 def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) -> dict:
+    """Строит индекс, пересчитывая только изменённые чанки."""
     embedder = embedder or _get_embedder()
 
     recipes = load_recipes()
     if not recipes:
         raise RuntimeError(f"Нет рецептов в {RECIPES_DIR}")
 
-    # 1. Чанки + дедуп по id
     seen_ids: set[str] = set()
     all_chunks: list[Chunk] = []
     errors: list[str] = []
@@ -243,7 +215,6 @@ def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) 
     if not all_chunks:
         raise RuntimeError("Индекс пуст: нет ни одного чанка")
 
-    # 2. Кэш эмбеддингов по хэшу из предыдущего индекса
     prev = _load_previous_index()
     cache: dict[str, list[float]] = {}
     if prev and not force:
@@ -263,7 +234,6 @@ def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) 
                 except (KeyError, TypeError):
                      continue
 
-    # 3. Какие чанки нужно эмбеддить
     hashes: list[str] = []
     to_embed_texts: list[str] = []
     to_embed_idx: list[int] = []
@@ -280,10 +250,9 @@ def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) 
         for i, vec in zip(to_embed_idx, new_vecs):
             cache[hashes[i]] = vec
 
-    # 4. Сборка и запись
     chunks_out: list[dict] = []
     for chunk, h in zip(all_chunks, hashes):
-        d = chunk.to_dict()
+        d = asdict(chunk)
         d["embedding"] = cache[h]
         chunks_out.append(d)
 
@@ -307,12 +276,9 @@ def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) 
     return summary
 
 
-# ---------------------------------------------------------------------------
-# Загрузка индекса и поиск
-# ---------------------------------------------------------------------------
-
 @lru_cache(maxsize=1)
 def _load_index() -> dict:
+    """Индекс с диска (кэшируется в процессе)."""
     if not INDEX_PATH.exists():
         raise RuntimeError(
             f"Индекс не найден: {INDEX_PATH}. "
@@ -330,6 +296,7 @@ def search_recipe(
     *,
     embedder: YandexEmbedder | None = None,
  ) -> list[RecipeHit]:
+    """Рецепты, близкие к запросу, без неустранимых запрещённых аллергенов."""
     if not query or not query.strip():
         return []
 
@@ -389,11 +356,8 @@ def search_recipe(
     return hits
 
 
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
-
 def _main() -> None:
+    """Команда build-index."""
     import argparse
 
     logging.basicConfig(

@@ -21,17 +21,37 @@
     </nav>
 
     {% include 'chat/_sidebar.html' %}
+    <div class="splitter" role="separator" aria-orientation="vertical" tabindex="0"
+         aria-label="Ширина списка чатов" data-min="180" data-max="480"></div>
 
     <section class="chat" id="chat-panel">
         <div id="chat-log" class="chat__log"></div>
         <form id="chat-form" class="chat__form" autocomplete="off">
-            <input id="chat-input" type="text" maxlength="1000"
-                   placeholder="Например: ужин на двоих без глютена" required>
-            <button type="submit" class="btn">Отправить</button>
+            <textarea id="chat-input" rows="1" maxlength="1000" aria-label="Сообщение"
+                      placeholder="Ваш запрос..." required></textarea>
+            <button type="submit" id="chat-send" class="btn chat__send" title="Отправить" aria-label="Отправить">
+                <svg class="icon-send" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>
+                </svg>
+                <svg class="icon-stop" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                    <rect x="6" y="6" width="12" height="12" rx="2"/>
+                </svg>
+            </button>
         </form>
     </section>
+    <div class="splitter" role="separator" aria-orientation="vertical" tabindex="0"
+         aria-label="Ширина диалога" data-min="260" data-max="720"></div>
 
     <section class="canvas">
+        <button id="toggle-cart" class="cart-open" type="button" title="Показать корзину" aria-label="Показать корзину" hidden>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 3h3l3 12h10l3-9H6"/>
+                <circle cx="9" cy="20" r="1.5"/>
+                <circle cx="17" cy="20" r="1.5"/>
+            </svg>
+        </button>
         <div id="board-wrap" class="board-wrap">
             <div id="board" class="board">
                 <svg id="ropes" class="ropes" aria-hidden="true"></svg>
@@ -39,6 +59,8 @@
         </div>
     </section>
 
+    <div class="splitter" role="separator" aria-orientation="vertical" tabindex="0" data-side="right"
+         aria-label="Ширина корзины" data-min="240" data-max="560"></div>
     <aside id="cart-panel" class="cart-panel" aria-label="Корзина" hidden></aside>
 </div>
 
@@ -48,15 +70,6 @@
     <button type="button" role="menuitem" data-action="delete" class="is-danger">Удалить</button>
     <button type="button" role="menuitem" data-action="clear">Снять выбор</button>
 </div>
-
-<dialog id="confirm-dialog" class="dialog">
-    <h2 id="confirm-title">Подтвердите действие</h2>
-    <div id="confirm-body"></div>
-    <div class="dialog__actions">
-        <button id="confirm-reject" type="button" class="btn btn--ghost">Отклонить</button>
-        <button id="confirm-accept" type="button" class="btn">Подтвердить</button>
-    </div>
-</dialog>
 
 <dialog id="edit-dialog" class="dialog">
     <form id="edit-form" method="dialog">

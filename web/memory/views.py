@@ -1,8 +1,9 @@
+"""Страница и API памяти."""
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
-from chat.models import Chat
+from chat import progress
 from chat.views import _bad, _body
 from memory.models import MemoryItem
 
@@ -15,7 +16,7 @@ def _items():
 def index(request):
     """Страница памяти пользователя."""
     return render(request, 'memory/index.html', {
-        'chats': Chat.objects.all(),
+        'chats': progress.chat_list(),
         'items': _items(),
     })
 

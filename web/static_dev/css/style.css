@@ -21,11 +21,9 @@ body {
     line-height: 1.4;
 }
 
-button, input { font: inherit; }
+button, input, textarea { font: inherit; }
 
 :focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
-
-/* ---------- каркас ---------- */
 
 [hidden] { display: none !important; }
 
@@ -57,17 +55,28 @@ button, input { font: inherit; }
 .icon-btn { background: none; border: 0; color: #cfe0d3; font-size: 20px; cursor: pointer; padding: 4px 10px; }
 .icon-btn:hover { color: #fff; }
 
-/* ---------- чат ---------- */
-
 .chat { flex: 0 0 340px; display: flex; flex-direction: column; background: var(--card); border-right: 1px solid var(--line); min-height: 0; }
 .chat__log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.chat__log:empty::before { content: "Здравствуйте, чем я могу вам помочь?"; margin: auto; text-align: center; font-size: 20px; font-weight: 600; }
 .msg { max-width: 88%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; }
+.msg-row { display: flex; flex-direction: column; gap: 2px; }
+.msg-time { font-size: 11px; color: var(--muted); cursor: default; }
+.msg-row--user .msg-time { align-self: flex-end; }
+.msg-row--bot .msg-time { align-self: flex-start; }
 .msg--user { align-self: flex-end; background: var(--basil); color: #fff; }
-.msg--bot { align-self: flex-start; background: #eceee9; }
-.chat__form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
-.chat__form input { flex: 1; min-width: 0; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; }
-
-/* ---------- кнопки ---------- */
+.msg--bot { align-self: flex-start; background: #eceee9; white-space: normal; overflow-wrap: anywhere; }
+.chat__form { display: flex; align-items: flex-end; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+.chat__form textarea { flex: 1; min-width: 0; padding: 9px 10px; line-height: 20px; max-height: 80px; resize: none; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+.chat__send .icon-stop, .chat__send.is-busy .icon-send { display: none; }
+.chat__send.is-busy .icon-stop { display: block; }
+.status { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.msg.status > * { margin: 0; }
+.spinner { flex: none; width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--basil); border-radius: 50%; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn.chat__send { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; flex: none; }
+.splitter { flex: 0 0 5px; margin-left: -5px; z-index: 5; cursor: col-resize; touch-action: none; }
+.splitter:hover, .splitter:active, .splitter:focus-visible { background: var(--sky); }
+[hidden] + .splitter, .splitter[data-side="right"]:has(+ [hidden]) { display: none; }
 
 .btn { display: inline-block; padding: 8px 14px; border: 1px solid var(--basil); border-radius: 8px; background: var(--basil); color: #fff; cursor: pointer; text-decoration: none; }
 .btn:hover { filter: brightness(.92); }
@@ -76,8 +85,6 @@ button, input { font: inherit; }
 .btn--ghost { background: transparent; color: var(--ink); border-color: var(--line); }
 .btn--danger { background: var(--tomato); border-color: var(--tomato); }
 .btn:disabled { opacity: .4; cursor: not-allowed; filter: none; }
-
-/* ---------- холст ---------- */
 
 .canvas { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .board-wrap { position: relative; flex: 1; min-height: 0; overflow: auto; background: var(--board); cursor: grab; scrollbar-width: none; -ms-overflow-style: none; }
@@ -142,34 +149,41 @@ button, input { font: inherit; }
 .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px solid #f0f2ee; }
 .row--total { font-weight: 700; border-bottom: 0; margin-top: 4px; }
 
-/* ---------- корзина справа ---------- */
-
 .cart-panel { flex: 0 0 300px; display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--card); border-left: 1px solid var(--line); overflow-y: auto; }
 .cart-panel__title { margin: 0 0 4px; font-size: 18px; }
+.cart-panel__head { display: flex; justify-content: space-between; align-items: center; }
+.cart-panel__head .row__x { display: grid; place-items: center; padding: 0; }
+.cart-open { position: absolute; top: 12px; right: 12px; z-index: 200000; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: #0e1a15; color: #e8efe9; cursor: pointer; }
 .cart-panel .btn--small { align-self: flex-start; }
+.cart-panel__build[aria-busy="true"] { display: grid; place-items: center; min-width: 170px; opacity: 1; cursor: progress; }
+.cart-panel__build .spinner { border-color: rgba(255, 255, 255, .4); border-top-color: #fff; }
 .row__name { flex: 1; }
 .row__x { width: 24px; height: 24px; line-height: 1; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; }
 .row__x:hover { background: #f6d8d3; color: var(--tomato); }
-
-/* ---------- контекстное меню ---------- */
 
 .context-menu { position: fixed; z-index: 1000000; min-width: 190px; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, .25); }
 .context-menu__info { padding: 6px 10px; font-size: 13px; color: var(--muted); }
 .context-menu button { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
 .context-menu button:hover, .context-menu button:focus-visible { background: #e9efe8; }
 .context-menu button.is-danger { color: var(--tomato); }
-
-/* ---------- диалоги ---------- */
+.context-menu button:disabled, .row__x:disabled { opacity: .4; cursor: not-allowed; background: transparent; }
 
 .dialog { border: 0; border-radius: 12px; padding: 20px; width: min(460px, 92vw); box-shadow: 0 10px 40px rgba(0, 0, 0, .3); }
 .dialog::backdrop { background: rgba(22, 36, 30, .5); }
 .dialog h2 { margin: 0 0 10px; font-size: 18px; }
 .dialog input[type="text"] { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; }
 .dialog__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.confirm { border-top: 6px solid var(--basil); }
+.confirm--danger { border-top-color: var(--tomato); }
+.confirm__body { overflow-wrap: anywhere; }
+.confirm .dialog__actions { padding-top: 14px; border-top: 1px dashed var(--line); }
+.msg--bot > * { margin: 0 0 8px; }
+.msg--bot > :last-child { margin-bottom: 0; }
+.msg--bot h4 { font-size: 15px; }
+.msg--bot ul, .msg--bot ol { padding-left: 20px; }
+.msg--bot a { color: var(--sky); }
 .diff { margin: 8px 0 0; padding-left: 18px; font-size: 14px; max-height: 260px; overflow-y: auto; }
 .hint { color: var(--muted); font-size: 14px; }
-
-/* ---------- память ---------- */
 
 .memory { padding: 24px 32px; max-width: 720px; overflow-y: auto; }
 .memory h1 { margin-top: 0; }
@@ -181,9 +195,10 @@ button, input { font: inherit; }
 @media (max-width: 1000px) {
     .layout { flex-direction: column; height: auto; }
     .layout--memory { grid-template-columns: 1fr; }
+    .splitter { display: none; }
     .rail { flex-direction: row; flex: none; padding: 6px 12px; }
-    .sidebar, .chat { flex: none; }
-    .cart-panel { flex: none; max-height: 50vh; }
+    .sidebar, .chat { flex: none !important; }
+    .cart-panel { flex: none !important; max-height: 50vh; }
     .chat { height: 60vh; }
     .canvas { height: 90vh; }
     .sidebar { flex-direction: row; flex-wrap: wrap; align-items: center; }
@@ -193,3 +208,5 @@ button, input { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
 }
+
+.spinner { animation: spin 1s linear infinite !important; }

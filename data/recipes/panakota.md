@@ -16,7 +16,7 @@ ingredients:
     substitutes:
       - name: "Безлактозные сливки 20%"
         kcal: 1030
-        allergens: []
+        allergens: ["milk"]
   - name: "Сахар"
     qty: 100
     unit: "г"

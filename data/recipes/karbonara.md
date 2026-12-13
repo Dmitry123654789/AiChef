@@ -40,7 +40,7 @@ ingredients:
     substitutes:
       - name: "Безлактозные сливки 23%"
         kcal: 520
-        allergens: []
+        allergens: ["milk"]
   - name: "Сыр пармезан"
     qty: 75
     unit: "г"

@@ -1,5 +1,5 @@
 (() => {
-    const { el, postJson } = window.AiChef;
+    const { el, postJson, markdown, confirmBox } = window.AiChef;
     const data = JSON.parse(document.getElementById('page-data').textContent);
     const chatId = data.chat_id;
 
@@ -16,28 +16,26 @@
     const chatPanel = document.getElementById('chat-panel');
     const toggleHistory = document.getElementById('toggle-history');
     const toggleChat = document.getElementById('toggle-chat');
-    const confirmDialog = document.getElementById('confirm-dialog');
-    const confirmTitle = document.getElementById('confirm-title');
-    const confirmBody = document.getElementById('confirm-body');
-    const confirmAccept = document.getElementById('confirm-accept');
-    const confirmReject = document.getElementById('confirm-reject');
+    const toggleCart = document.getElementById('toggle-cart');
     const editDialog = document.getElementById('edit-dialog');
     const editForm = document.getElementById('edit-form');
     const editInput = document.getElementById('edit-input');
 
     const ALLERGEN_LABELS = data.allergen_labels;
-    const PENDING_TITLES = {
-        delete: 'Удалить блюда?',
-        edit: 'Применить изменения?',
-        memory_write: 'Запомнить для всех чатов?',
-        cart_link: 'Собрать корзину во ВкусВилле?',
+    const PENDING_TEXTS = {
+        delete: ['Удалить блюда?', 'Удалить', 'Оставить'],
+        edit: ['Применить изменения?', 'Применить', 'Не менять'],
+        memory_write: ['Запомнить для всех чатов?', 'Запомнить', 'Не запоминать'],
+        cart_link: ['Собрать корзину во ВкусВилле?', 'Собрать', 'Не сейчас'],
     };
 
     let items = data.state.items;
     let pending = data.state.pending;
-    let currentPending = null;
+    let shown = null;
     const selected = new Set();
     const opened = new Set();
+    let hasCart = false;
+    let job = null;
     const SVG_NS = 'http://www.w3.org/2000/svg';
 
     /** Читает значение из localStorage. */
@@ -55,21 +53,19 @@
         try {
             window.localStorage.setItem(key, JSON.stringify(value));
         } catch (err) {
-            // хранилище недоступно: настройки просто не сохранятся
         }
     }
 
+    const PAD = 600;
     const MIN_ZOOM = 0.3;
     const MAX_ZOOM = 2;
     const zoomKey = `aichef-zoom-${chatId}`;
     let zoom = 1;
 
-    // порядок наложения блоков: последний сдвинутый лежит выше всех
     const zKey = `aichef-z-${chatId}`;
     const zMap = readStore(zKey, {});
     let zTop = Object.values(zMap).reduce((m, v) => Math.max(m, Number(v) || 0), 1);
 
-    // блок с открытым «Подробнее» всегда лежит выше остальных, чтобы панель не пряталась под ними
     const OPEN_LAYER = 100000;
     /** Слой блока; блок с открытым «Подробнее» лежит выше остальных. */
     function zFor(id) {
@@ -87,16 +83,31 @@
         writeStore(zKey, zMap);
     }
 
-    // ---------- чат ----------
+    /** Метка под сообщением: сегодня — время, в этом году — дата, раньше — дата и год. */
+    function timeLabel(sent) {
+        const now = new Date();
+        const day = sent.toLocaleDateString('ru-RU');
+        let short = day;
+        if (sent.toDateString() === now.toDateString()) {
+            short = sent.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        } else if (sent.getFullYear() === now.getFullYear()) {
+            short = sent.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+        }
+        const label = el('time', 'msg-time', short);
+        label.dateTime = sent.toISOString();
+        label.title = `${day} ${sent.toLocaleTimeString('ru-RU')}`;
+        return label;
+    }
 
-    // TODO(C-2, P1): под ответом агента показывать источники (название, раздел,
-    //   ссылка) отдельным блоком: требование ТЗ «просмотр источников ответа».
-    //   Для этого в TurnResult появится поле sources (формат согласовать с B-2),
-    //   сервер сохранит его вместе с Message и отдаст в page_data.messages.
-    /** Добавляет сообщение в лог чата. */
-    function addMessage(text, role) {
-        log.appendChild(el('div', `msg msg--${role}`, text));
+    /** Добавляет сообщение с меткой времени в лог чата. */
+    function addMessage(text, role, sent = new Date()) {
+        const message = el('div', `msg msg--${role}`, role === 'bot' ? null : text);
+        if (role === 'bot') markdown(message, text);
+        const row = el('div', `msg-row msg-row--${role}`);
+        row.append(message, timeLabel(sent));
+        log.appendChild(row);
         log.scrollTop = log.scrollHeight;
+        return row;
     }
 
     /** Запрос к серверу: применяет ответ или показывает ошибку в чате. */
@@ -107,8 +118,6 @@
             addMessage(err.message, 'bot');
         }
     }
-
-    // ---------- представление блюда ----------
 
     /** Текст об аллергенах блюда для панели «Подробнее». */
     function allergenText(allergens) {
@@ -187,6 +196,15 @@
         return panel;
     }
 
+    /** Приводит карточку в соответствие с тем, открыто ли у неё «Подробнее». */
+    function syncOpened(node) {
+        const id = Number(node.dataset.id);
+        const open = opened.has(id);
+        node.classList.toggle('open', open);
+        node.querySelector('.item__more').textContent = open ? 'Скрыть' : 'Подробнее';
+        node.style.zIndex = String(zFor(id));
+    }
+
     /** Собирает карточку блюда. */
     function buildDishNode(item) {
         const dish = item.data;
@@ -225,42 +243,81 @@
         const badge = statusBadge(dish.allergen_check);
         if (badge) card.appendChild(badge);
 
-        const more = el('button', 'btn btn--ghost btn--small', opened.has(item.id) ? 'Скрыть' : 'Подробнее');
+        const more = el('button', 'btn btn--ghost btn--small item__more');
         more.type = 'button';
         more.addEventListener('click', () => {
-            if (opened.has(item.id)) opened.delete(item.id); else opened.add(item.id);
-            node.classList.toggle('open', opened.has(item.id));
-            more.textContent = opened.has(item.id) ? 'Скрыть' : 'Подробнее';
-            node.style.zIndex = String(zFor(item.id));
+            const open = !opened.has(item.id);
+            opened.clear();
+            if (open) opened.add(item.id);
+            board.querySelectorAll('.item').forEach(syncOpened);
             updateBoardSize();
         });
         card.appendChild(more);
 
         node.appendChild(card);
         node.appendChild(buildDetails(dish));
-        node.classList.toggle('open', opened.has(item.id));
+        node.dataset.id = item.id;
+        syncOpened(node);
         node.classList.toggle('is-selected', selected.has(item.id));
         enableDrag(handle, item);
         return node;
     }
 
-    // Корзина не лежит на холсте: это панель, закреплённая справа
+    const BUY_UNITS = { 'шт': 'уп.', 'кг': 'кг.', 'л': 'л.' };
+    const starred = (i) => i.price !== null && Boolean(i.buy) && i.buy_unit !== 'шт';
+
+    let cartBusy = false;
+
+    /** Кнопка сборки: во время запроса вместо надписи крутится индикатор и нажать нельзя. */
+    function paintBuild(btn) {
+        btn.disabled = cartBusy;
+        btn.setAttribute('aria-busy', String(cartBusy));
+        btn.setAttribute('aria-label', 'Собрать во ВкусВилле');
+        btn.replaceChildren(cartBusy ? el('span', 'spinner') : 'Собрать во ВкусВилле');
+    }
+
+    /** Меняет состояние сборки корзины. */
+    function setCartBusy(busy) {
+        cartBusy = busy;
+        const btn = cartPanel.querySelector('.cart-panel__build');
+        if (btn) paintBuild(btn);
+        lockActions();
+    }
+
     /** Рисует закреплённую панель корзины. */
     function renderCartPanel(cart) {
         cartPanel.innerHTML = '';
         const removedNames = (cart && cart.removed) || [];
-        if (!cart || (!cart.items.length && !removedNames.length)) {
-            cartPanel.hidden = true;
-            return;
-        }
-        cartPanel.hidden = false;
-        cartPanel.appendChild(el('h2', 'cart-panel__title', 'Корзина'));
+        hasCart = Boolean(cart && (cart.items.length || removedNames.length));
+        applyCart();
+        if (!hasCart) return;
+
+        const header = el('div', 'cart-panel__head');
+        header.appendChild(el('h2', 'cart-panel__title', 'Корзина'));
+        const hide = el('button', 'row__x');
+        hide.type = 'button';
+        hide.title = 'Скрыть корзину';
+        hide.setAttribute('aria-label', 'Скрыть корзину');
+        const icon = document.createElementNS(SVG_NS, 'svg');
+        const path = document.createElementNS(SVG_NS, 'path');
+        Object.entries({ viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor',
+            'stroke-width': 2 }).forEach(([k, v]) => icon.setAttribute(k, v));
+        path.setAttribute('d', 'M9 6l6 6-6 6');
+        icon.appendChild(path);
+        hide.appendChild(icon);
+        hide.addEventListener('click', toggleCartPanel);
+        header.appendChild(hide);
+        cartPanel.appendChild(header);
 
         const list = el('div', 'cart-list');
         cart.items.forEach((i) => {
             const row = el('div', 'row');
-            row.appendChild(el('span', `row__name${i.allergens === null ? ' warn' : ''}`, `${i.name}, ${i.qty} ${i.unit}`));
-            row.appendChild(el('span', '', money(i.price)));
+            row.appendChild(el('span', `row__name${i.allergens === null ? ' warn' : ''}`, `${i.name}, ${i.amount || `${i.qty} ${i.unit}`}`));
+            if (i.buy) {
+                const unit = BUY_UNITS[i.buy_unit] || i.buy_unit || '';
+                row.firstChild.appendChild(el('div', 'note', `Купить: ${i.buy} ${unit}`));
+            }
+            row.appendChild(el('span', '', `${money(i.price)}${starred(i) ? '*' : ''}`));
             const remove = el('button', 'row__x', '×');
             remove.type = 'button';
             remove.title = 'Убрать из корзины';
@@ -277,6 +334,10 @@
         total.appendChild(el('span', '', 'Итого'));
         total.appendChild(el('span', '', money(cart.total)));
         cartPanel.appendChild(total);
+        if (cart.items.some(starred)) {
+            cartPanel.appendChild(el('p', 'note', '* Цена за нужное количество продукта. '
+                + 'Реальная цена может быть больше, если взять меньше нельзя.'));
+        }
 
         if (!cart.items.length) {
             cartPanel.appendChild(el('p', 'note', 'Все товары убраны из корзины.'));
@@ -301,23 +362,29 @@
 
         if (!cart.items.length) return;
 
-        if (cart.link && /^https:\/\/vkusvill\.ru\//.test(cart.link)) {
-            const a = el('a', 'btn btn--small', 'Открыть корзину во ВкусВилле');
-            a.href = cart.link;
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
-            cartPanel.appendChild(a);
+        const links = (cart.links && cart.links.length ? cart.links : [cart.link])
+            .filter((href) => href && /^https:\/\/(www\.)?vkusvill\.ru\//.test(href));
+        if (links.length) {
+            links.forEach((href, n) => {
+                const a = el('a', 'btn btn--small', links.length > 1
+                    ? `Открыть часть ${n + 1} из ${links.length}` : 'Открыть корзину во ВкусВилле');
+                a.href = href;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                cartPanel.appendChild(a);
+            });
         } else {
-            const btn = el('button', 'btn btn--small', 'Собрать во ВкусВилле');
+            const btn = el('button', 'btn btn--small cart-panel__build');
             btn.type = 'button';
+            paintBuild(btn);
             btn.addEventListener('click', async () => {
+                setCartBusy(true);
                 await send(`/api/chat/${chatId}/cart-link/`);
+                setCartBusy(false);
             });
             cartPanel.appendChild(btn);
         }
     }
-
-    // ---------- перетаскивание блоков ----------
 
     /** Включает перетаскивание блока (или выбранной группы) за заголовок. */
     function enableDrag(handle, item) {
@@ -340,8 +407,8 @@
                 const dx = (e.clientX - sx) / zoom;
                 const dy = (e.clientY - sy) / zoom;
                 group.forEach((g, i) => {
-                    g.node.style.left = `${Math.max(0, starts[i].x + dx)}px`;
-                    g.node.style.top = `${Math.max(0, starts[i].y + dy)}px`;
+                    g.node.style.left = `${Math.max(0, starts[i].x + PAD + dx)}px`;
+                    g.node.style.top = `${Math.max(0, starts[i].y + PAD + dy)}px`;
                 });
                 drawRopes();
                 updateBoardSize();
@@ -352,8 +419,8 @@
                 handle.removeEventListener('pointercancel', onUp);
                 const moves = group.map((g) => {
                     g.node.classList.remove('is-dragging');
-                    g.item.x = parseInt(g.node.style.left, 10) || 0;
-                    g.item.y = parseInt(g.node.style.top, 10) || 0;
+                    g.item.x = (parseInt(g.node.style.left, 10) || 0) - PAD;
+                    g.item.y = (parseInt(g.node.style.top, 10) || 0) - PAD;
                     return { id: g.item.id, x: g.item.x, y: g.item.y };
                 });
                 try {
@@ -367,8 +434,6 @@
             handle.addEventListener('pointercancel', onUp);
         });
     }
-
-    // ---------- перемещение самого холста (зажать ЛКМ на пустом месте) ----------
 
     wrap.addEventListener('pointerdown', (event) => {
         if (event.button !== 0 || event.target.closest('.item')) return;
@@ -394,10 +459,6 @@
         wrap.addEventListener('pointercancel', onUp);
     });
 
-    // ---------- размер холста ----------
-
-    // Пока всё помещается, холст ровно с экран и полос прокрутки нет.
-    // Если блок вышел за край, холст увеличивается, и его можно двигать.
     /** Подгоняет размер холста под положение блоков. */
     function updateBoardSize() {
         let maxX = 0;
@@ -412,18 +473,15 @@
             maxX = Math.max(maxX, x + width);
             maxY = Math.max(maxY, y + height);
         });
-        board.style.minWidth = maxX * zoom > wrap.clientWidth ? `${maxX + 24}px` : '';
-        board.style.minHeight = maxY * zoom > wrap.clientHeight ? `${maxY + 24}px` : '';
+        board.style.minWidth = `${Math.max(maxX, PAD + wrap.clientWidth / zoom) + PAD}px`;
+        board.style.minHeight = `${Math.max(maxY, PAD + wrap.clientHeight / zoom) + PAD}px`;
     }
-
-    // ---------- зум холста ----------
 
     /** Меняет масштаб холста вокруг заданной точки. */
     function setZoom(next, clientX, clientY) {
         const rect = wrap.getBoundingClientRect();
         const px = clientX === undefined ? wrap.clientWidth / 2 : clientX - rect.left;
         const py = clientY === undefined ? wrap.clientHeight / 2 : clientY - rect.top;
-        // точка холста под курсором остаётся на месте
         const wx = (wrap.scrollLeft + px) / zoom;
         const wy = (wrap.scrollTop + py) / zoom;
         zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(next * 100) / 100));
@@ -440,10 +498,6 @@
         setZoom(zoom * Math.exp(-delta * 0.0015), event.clientX, event.clientY);
     }, { passive: false });
 
-    // ---------- верёвки между блюдами одного дня ----------
-
-    // Связь как между нодами в Blender: из правого края блока в левый край следующего,
-    // плавная кривая Безье с горизонтальными касательными, без провисания и узлов.
     /** Кривая Безье между двумя соседними блюдами дня. */
     function ropePath(a, b) {
         const x1 = a.left + a.width;
@@ -485,8 +539,6 @@
         });
     }
 
-    // ---------- выбор блоков и контекстное меню ----------
-
     /** Синхронизирует галочки и подсветку выбранных блоков. */
     function syncSelection() {
         board.querySelectorAll('.item').forEach((node) => {
@@ -507,6 +559,7 @@
     function showMenu(x, y) {
         menuInfo.textContent = `Выбрано блюд: ${selected.size}`;
         menu.hidden = false;
+        lockActions();
         menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8))}px`;
         menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8))}px`;
         const first = menu.querySelector('button');
@@ -514,7 +567,7 @@
     }
 
     wrap.addEventListener('contextmenu', (event) => {
-        event.preventDefault(); // вместо стандартного меню браузера
+        event.preventDefault();
         const node = event.target.closest('.item');
         if (node) {
             const item = items.find((i) => i.id === Number(node.dataset.id));
@@ -549,15 +602,13 @@
             selected.clear();
             syncSelection();
         } else if (action === 'delete') {
-            await send(`/api/chat/${chatId}/delete-items/`, { ids: Array.from(selected) });
+            await ask(`Удалить ${selectedNames()}`, 'delete-items', { ids: Array.from(selected) });
         } else if (action === 'edit') {
             editInput.value = '';
             editDialog.showModal();
             editInput.focus();
         }
     });
-
-    // ---------- панели (история чатов и текущий чат) ----------
 
     const panels = readStore('aichef-panels', { history: true, chat: true });
 
@@ -568,8 +619,23 @@
         toggleHistory.setAttribute('aria-pressed', String(panels.history));
         toggleChat.setAttribute('aria-pressed', String(panels.chat));
         writeStore('aichef-panels', panels);
+        applyCart();
+    }
+
+    /** Показывает корзину, а скрытую — кнопку для её возврата. */
+    function applyCart() {
+        const shownCart = panels.cart !== false;
+        cartPanel.hidden = !hasCart || !shownCart;
+        toggleCart.hidden = !hasCart || shownCart;
         updateBoardSize();
     }
+
+    /** Скрывает или возвращает корзину. */
+    function toggleCartPanel() {
+        panels.cart = panels.cart === false;
+        applyPanels();
+    }
+    toggleCart.addEventListener('click', toggleCartPanel);
 
     toggleHistory.addEventListener('click', () => {
         panels.history = !panels.history;
@@ -581,7 +647,39 @@
     });
     window.addEventListener('resize', updateBoardSize);
 
-    // ---------- отрисовка холста ----------
+    const widths = readStore('aichef-widths', {});
+
+    document.querySelectorAll('.splitter').forEach((splitter) => {
+        const side = splitter.dataset.side === 'right' ? -1 : 1;
+        const panel = side > 0 ? splitter.previousElementSibling : splitter.nextElementSibling;
+        const resize = (width) => {
+            const max = Math.min(Number(splitter.dataset.max), window.innerWidth * 0.45);
+            widths[panel.id] = Math.round(Math.max(Number(splitter.dataset.min), Math.min(width, max)));
+            panel.style.flexBasis = `${widths[panel.id]}px`;
+            updateBoardSize();
+        };
+        if (widths[panel.id]) resize(widths[panel.id]);
+        splitter.addEventListener('pointerdown', (event) => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            splitter.setPointerCapture(event.pointerId);
+            const start = panel.offsetWidth - side * event.clientX;
+            const onMove = (e) => resize(start + side * e.clientX);
+            const onUp = () => {
+                splitter.removeEventListener('pointermove', onMove);
+                writeStore('aichef-widths', widths);
+            };
+            splitter.addEventListener('pointermove', onMove);
+            splitter.addEventListener('lostpointercapture', onUp, { once: true });
+        });
+        splitter.addEventListener('keydown', (event) => {
+            const step = { ArrowLeft: -20, ArrowRight: 20 }[event.key];
+            if (!step) return;
+            event.preventDefault();
+            resize(panel.offsetWidth + side * step);
+            writeStore('aichef-widths', widths);
+        });
+    });
 
     /** Перерисовывает холст, корзину и окно подтверждения. */
     function render() {
@@ -595,69 +693,68 @@
         board.querySelectorAll('.item').forEach((node) => node.remove());
         items.filter((i) => i.kind !== 'cart').forEach((item) => {
             const node = buildDishNode(item);
-            node.dataset.id = item.id;
-            node.style.left = `${item.x}px`;
-            node.style.top = `${item.y}px`;
-            node.style.zIndex = String(zFor(item.id));
+            node.style.left = `${item.x + PAD}px`;
+            node.style.top = `${item.y + PAD}px`;
             board.appendChild(node);
         });
         drawRopes();
         updateBoardSize();
+        lockActions();
         showPending();
     }
 
-    // ---------- подтверждения ----------
+    /** Строка «было → стало» для добавления, удаления или изменения блюда. */
+    function changeText({ before, after }) {
+        const dish = after || before;
+        const place = `День ${dish.day}, ${dish.meal}`;
+        if (!before) return `${place}: добавить «${after.title}», ${after.servings} порц., ${money(after.cost)}`;
+        if (!after) return `${place}: удалить «${before.title}»`;
+        const title = before.title === after.title ? `«${after.title}»` : `«${before.title}» → «${after.title}»`;
+        return `${place}: ${title}; ${before.servings} → ${after.servings} порц.; `
+            + `${money(before.cost)} → ${money(after.cost)}; `
+            + `${before.calories_per_serving} → ${after.calories_per_serving} ккал/порц.; `
+            + `${before.minutes} → ${after.minutes} мин`;
+    }
 
     /** Показывает окно подтверждения для первого ожидающего действия. */
-    function showPending() {
-        if (!pending.length) {
-            currentPending = null;
-            if (confirmDialog.open) confirmDialog.close();
-            return;
-        }
+    async function showPending() {
         const p = pending[0];
-        currentPending = p;
-        confirmTitle.textContent = PENDING_TITLES[p.kind] || 'Подтвердите действие';
-        confirmBody.innerHTML = '';
-        confirmBody.appendChild(el('p', '', p.text));
+        if (shown && p && shown.id === p.id) return;
+        if (shown) shown.close();
+        shown = null;
+        if (!p) return;
 
+        const [title, accept, reject] = PENDING_TEXTS[p.kind] || ['Подтвердите действие'];
+        const content = el('div');
+        content.appendChild(el('p', '', p.text));
         const ul = el('ul', 'diff');
         if (p.kind === 'edit') {
-            p.summary.forEach((s) => {
-                ul.appendChild(el('li', '', `${s.title}: ${s.before.servings} → ${s.after.servings} порц.`
-                    + (s.after.title !== s.before.title ? `, теперь «${s.after.title}»` : '')));
-                ul.appendChild(el('li', '', `Стоимость: ${money(s.before.cost)} → ${money(s.after.cost)}`));
-                ul.appendChild(el('li', '', `Калории: ${s.before.calories_per_serving} → ${s.after.calories_per_serving} ккал/порц.`));
-                ul.appendChild(el('li', '', `Время: ${s.before.minutes} → ${s.after.minutes} мин`));
-            });
+            p.summary.forEach((s) => ul.appendChild(el('li', '', changeText(s))));
         } else if (p.kind === 'delete' || p.kind === 'cart_link') {
             p.summary.slice(0, 20).forEach((s) => ul.appendChild(el('li', '', s.title)));
         }
-        if (ul.children.length) confirmBody.appendChild(ul);
-        if (!confirmDialog.open) confirmDialog.showModal();
-    }
+        if (ul.children.length) content.appendChild(ul);
 
-    /** Отправляет решение по ожидающему действию (confirm или reject). */
-    async function resolvePending(action) {
-        if (!currentPending) return;
-        confirmAccept.disabled = true;
-        confirmReject.disabled = true;
+        const box = confirmBox({ title, content, accept, reject, danger: p.kind === 'delete' });
+        shown = { id: p.id, close: box.close };
+        const action = await box.result ? 'confirm' : 'reject';
+        if (action === 'confirm' && p.kind === 'edit') {
+            selected.clear();
+            syncSelection();
+        }
+        const building = p.kind === 'cart_link';
+        if (building && action === 'confirm') setCartBusy(true);
         try {
-            applyState(await postJson(`/api/pending/${currentPending.id}/${action}/`));
+            const payload = await postJson(`/api/pending/${p.id}/${action}/`);
+            if (building) cartBusy = false;
+            applyState(payload);
         } catch (err) {
+            if (building) setCartBusy(false);
             addMessage(err.message, 'bot');
-        } finally {
-            confirmAccept.disabled = false;
-            confirmReject.disabled = false;
+            shown = null;
+            showPending();
         }
     }
-
-    confirmAccept.addEventListener('click', () => resolvePending('confirm'));
-    confirmReject.addEventListener('click', () => resolvePending('reject'));
-    // Окно нельзя закрыть Esc: нужно явно подтвердить или отклонить
-    confirmDialog.addEventListener('cancel', (event) => event.preventDefault());
-
-    // ---------- состояние ----------
 
     /** Применяет ответ сервера: сообщение, название, блоки и подтверждения. */
     function applyState(payload) {
@@ -672,15 +769,152 @@
         render();
     }
 
-    // ---------- события ----------
+    const STAGES = {
+        profile: 'Модель разбирает ваш запрос…',
+        plan: 'Планируется меню…',
+        cart: 'Собирается корзина товаров…',
+        check: 'Проверяется результат…',
+        retry: 'Повторная попытка собрать меню…',
+        reply: 'Модель пишет ответ…',
+    };
+    const sendButton = document.getElementById('chat-send');
+    const LOCKED = '#context-menu [data-action="edit"], #context-menu [data-action="delete"], '
+        + '.cart-list .row__x, #cart-panel button.btn';
+
+    /** Отключает изменение и удаление через интерфейс, пока идёт запрос. */
+    function lockActions() {
+        document.querySelectorAll(LOCKED).forEach((button) => {
+            button.disabled = Boolean(job) || (cartBusy && Boolean(button.closest('#cart-panel')));
+        });
+    }
+
+    /** Названия выделенных блюд для сообщения в чате. */
+    function selectedNames() {
+        return items.filter((i) => selected.has(i.id))
+            .map((i) => `«${i.title}» (день ${i.data.day})`).join(', ');
+    }
+
+    /** Значок и подпись кнопки: отправка или остановка. */
+    function setBusy(busy) {
+        const label = busy ? 'Остановить' : 'Отправить';
+        sendButton.classList.toggle('is-busy', busy);
+        sendButton.title = label;
+        sendButton.setAttribute('aria-label', label);
+        lockActions();
+    }
+
+    /** Убирает индикатор, если генерация ещё текущая. */
+    function finish(done) {
+        if (job !== done) return;
+        clearInterval(done.timer);
+        done.status.remove();
+        job = null;
+        setBusy(false);
+    }
+
+    /** С первым запросом чат сразу появляется в списке; возвращает отмену на случай остановки. */
+    function revealChat(text) {
+        const row = document.querySelector('.chat-list__row.is-active');
+        if (!row.hidden) return () => {};
+        const button = document.getElementById('new-chat');
+        const link = row.querySelector('a');
+        const title = link.textContent;
+        link.textContent = text.slice(0, 60);
+        row.hidden = false;
+        button.disabled = false;
+        row.parentElement.prepend(row);
+        row.querySelector('form').dataset.confirm = `Удалить чат «${link.textContent}» вместе с его холстом?`;
+        return () => {
+            row.hidden = true;
+            button.disabled = true;
+            link.textContent = title;
+        };
+    }
+
+    /** Показывает реплику и этапы, пока сервер работает. */
+    function startJob(text, id) {
+        const current = { id };
+        current.bubble = addMessage(text, 'user', new Date(parseInt(id, 10)));
+        current.status = el('div', 'msg msg--bot status');
+        current.status.setAttribute('role', 'status');
+        const label = el('span', '', STAGES.profile);
+        current.status.append(el('span', 'spinner'), label);
+        log.appendChild(current.status);
+        log.scrollTop = log.scrollHeight;
+        job = current;
+        setBusy(true);
+        current.timer = setInterval(async () => {
+            try {
+                const { stage, running } = await (await fetch(`/api/progress/${current.id}/`)).json();
+                if (STAGES[stage]) label.textContent = STAGES[stage];
+                if (current.resumed && !running) window.location.reload();
+            } catch (err) {
+            }
+        }, 700);
+        return current;
+    }
+
+    /** Отправляет запрос чата: реплику или действие над выделенными блюдами. */
+    async function ask(text, path = 'message', extra = {}) {
+        if (job) return;
+        const current = startJob(text, `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+        current.undo = revealChat(text);
+        try {
+            const reply = await postJson(`/api/chat/${chatId}/${path}/`,
+                { ...extra, message: text, request_id: current.id });
+            if (job !== current || reply.cancelled) return;
+            finish(current);
+            applyState(reply);
+        } catch (err) {
+            if (job === current) addMessage(err.message, 'bot');
+        } finally {
+            finish(current);
+        }
+    }
+
+    /** Останавливает генерацию; реплика убирается, в чате ничего не меняется. */
+    async function stop() {
+        const current = job;
+        try {
+            const { cancelled } = await postJson(`/api/progress/${current.id}/cancel/`);
+            if (cancelled && job === current) {
+                current.bubble.remove();
+                finish(current);
+                if (current.resumed) window.location.reload();
+                else current.undo();
+            }
+        } catch (err) {
+            addMessage('Не удалось остановить генерацию', 'bot');
+        }
+    }
+
+    sendButton.addEventListener('click', (event) => {
+        if (!job) return;
+        event.preventDefault();
+        stop();
+    });
+
+    /** Высота поля растёт до предела из CSS (3 строки), дальше включается прокрутка. */
+    function fitInput() {
+        input.style.height = 'auto';
+        input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`;
+    }
+
+    input.addEventListener('input', fitInput);
+    new ResizeObserver(fitInput).observe(chatPanel);
+    input.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+        event.preventDefault();
+        form.requestSubmit();
+    });
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const text = input.value.trim();
-        if (!text) return;
+        if (!text || job) return;
         input.value = '';
-        addMessage(text, 'user');
-        await send(`/api/chat/${chatId}/message/`, { message: text });
+        fitInput();
+        await ask(text);
     });
 
     document.getElementById('edit-cancel').addEventListener('click', () => editDialog.close());
@@ -689,16 +923,16 @@
         const instruction = editInput.value.trim();
         if (!instruction) return;
         editDialog.close();
-        await send(`/api/chat/${chatId}/edit-items/`, {
-                ids: Array.from(selected),
-                instruction,
-            });
+        await ask(`Изменить ${selectedNames()}: ${instruction}`, 'edit-items',
+            { ids: Array.from(selected), instruction });
     });
 
-    // ---------- старт ----------
-
-    data.messages.forEach((m) => addMessage(m.text, m.role === 'user' ? 'user' : 'bot'));
+    data.messages.forEach((m) => addMessage(m.text, m.role === 'user' ? 'user' : 'bot', new Date(m.created)));
+    if (data.running) startJob(data.running.text, data.running.id).resumed = true;
     applyPanels();
     setZoom(Number(readStore(zoomKey, 1)) || 1);
     render();
+    const blocks = items.filter((i) => i.kind !== 'cart');
+    wrap.scrollLeft = (PAD + Math.min(0, ...blocks.map((i) => i.x - 24))) * zoom;
+    wrap.scrollTop = (PAD + Math.min(0, ...blocks.map((i) => i.y - 24))) * zoom;
 })();

@@ -1,3 +1,4 @@
+"""Настройки ИИ-части. ALLERGENS — единый источник кодов; неизвестный код в рецепте считается ошибкой разбора."""
 import os
 from pathlib import Path
 
@@ -17,43 +18,49 @@ def _env(name: str, default: str | None = None) -> str | None:
     return os.getenv(name) or _DOTENV.get(name) or default
 
 
-# Рецепты: один *.md на рецепт (формат — data/recipes/karbonara.md, разбор — cook/recipes.py)
-RECIPES_DIR = Path(os.getenv(
-    'AICHEF_RECIPES_DIR', ROOT / 'data' / 'recipes'))
+RECIPES_DIR = Path(ROOT / 'data' / 'recipes')
 
 VKUSVILL_MCP_URL = _env('VKUSVILL_MCP_URL', 'https://mcp.vkusvill.ru/mcp')
 VKUSVILL_ENABLED = _env(
     'VKUSVILL_ENABLED', '1').lower() in ('1', 'true', 'yes')
 VKUSVILL_TIMEOUT = float(_env('VKUSVILL_TIMEOUT', '30'))
-VKUSVILL_MAX_ITEMS = 20  # ограничение сервера: до 20 позиций в одной ссылке
+VKUSVILL_MAX_ITEMS = 100
 
-# Ограничения профиля значения применяет агент «Профиль»
 MAX_DAYS = 7
 MAX_PEOPLE = 12
+MEALS = ('завтрак', 'обед', 'перекус', 'ужин')
+DEFAULT_MEALS = ('завтрак', 'обед', 'ужин')
 
-# LLM: Yandex AI Studio через OpenAI SDK (клиент — cook/llm.py)
 YANDEX_API_KEY = _env('YANDEX_API_KEY')
 YANDEX_FOLDER_ID = _env('YANDEX_FOLDER_ID')
 YANDEX_BASE_URL = 'https://ai.api.cloud.yandex.net/v1'
-# Полный URI модели можно задать в YANDEX_MODEL (нужна поддержка вызова инструментов)
 YANDEX_MODEL = _env('YANDEX_MODEL') or (
     f'gpt://{YANDEX_FOLDER_ID}/qwen3.6-35b-a3b/latest' if YANDEX_FOLDER_ID else None)
-LLM_TIMEOUT = 30.0
-LLM_MAX_TOKENS = 4096
+LLM_TIMEOUT = 120.0
+LLM_MAX_TOKENS = 8192
+LLM_REASONING_EFFORT = 'low'
+LLM_STRONG_REASONING_EFFORT = 'medium'
+LLM_PRICE_INPUT = 0.2
+LLM_PRICE_CACHED = 0.05
+LLM_PRICE_OUTPUT = 0.3
+LLM_TURN_TOKEN_LIMIT = 150_000
 
-# TODO(B-1, P0): две модели вместо одной (дешёвая — Судья, Профиль, Проверка;
-#   дорогая — Планировщик, Закупщик), лимит токенов на один ход и лимит шагов
-#   конвейера (см. cook/llm.py и cook/pipeline.py).
+PIPELINE_MAX_RETRIES = 2
+BUYER_BATCH = 5
+PLAN_CANDIDATES = 10
+HISTORY_LIMIT = 10
 
-# Эмбеддинги Yandex Cloud и индекс RAG (cook/rag.py)
 DOC_EMBEDDING_MODEL = f"emb://{YANDEX_FOLDER_ID or ''}/text-embeddings-v2-doc/latest"
 QUERY_EMBEDDING_MODEL = f"emb://{YANDEX_FOLDER_ID or ''}/text-embeddings-v2-query/latest"
 EMBEDDING_DIM = 256
+VKUSVILL_CONCURRENCY = 4
+VKUSVILL_RATE_LIMIT = 55
+VKUSVILL_RATE_WINDOW = 60
+VKUSVILL_READ_TIMEOUT = 90
+VKUSVILL_RETRY_DELAYS = (5, 15, 40)
 INDEX_PATH = ROOT / "data" / "index" / "index.json"
+PICKS_PATH = ROOT / "data" / "index" / "picks.json"
 
-# Справочник аллергенов «код → название для пользователя». Единый источник кодов для:
-# рецептов (поле allergens), агента «Профиль», проверки в cook/domain.py и подписей на сайте.
-# Неизвестный код в рецепте считается ошибкой разбора (cook/recipes.py).
 ALLERGENS: dict[str, str] = {
     'gluten': 'глютен', 'milk': 'молоко', 'eggs': 'яйца',
     'soy': 'соя', 'fish': 'рыба', 'seafood': 'морепродукты',

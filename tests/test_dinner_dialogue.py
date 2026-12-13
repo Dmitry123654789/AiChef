@@ -260,11 +260,9 @@ def test_site_cart_link_uses_shared_client(monkeypatch):
     from cook import vkusvill
 
     async def call_tool(name, args):
-        if name == "vkusvill_products_search":
-            data = {"items": [{"id": 7}] if args["q"] == "Картофель" else []}
-        else:
-            assert args == {"products": [{"id": 7, "q": 1}]}
-            data = {"link": "https://vkusvill.ru/?share_basket=1"}
+        # позиции без xml_id не ищутся по названию и в ссылку не попадают
+        assert name == "vkusvill_cart_link_create" and args == {"products": [{"id": 7, "q": 1}]}
+        data = {"link": "https://vkusvill.ru/?share_basket=1"}
         return SimpleNamespace(isError=False, structuredContent={"ok": True, "data": data})
 
     @asynccontextmanager
@@ -272,5 +270,7 @@ def test_site_cart_link_uses_shared_client(monkeypatch):
         yield SimpleNamespace(call_tool=call_tool)
 
     monkeypatch.setattr(vkusvill, "store_session", store)
-    assert vkusvill.create_cart_link([{"name": "Картофель"}, {"name": "Нет такого"}]) == {
-        "url": "https://vkusvill.ru/?share_basket=1", "found": 1, "not_found": ["Нет такого"]}
+    assert vkusvill.create_cart_link([{"name": "Картофель", "xml_id": "7"}, {"name": "Арахис", "xml_id": None}]) == {
+        "url": "https://vkusvill.ru/?share_basket=1", "found": 1, "not_found": ["Арахис"]}
+    with pytest.raises(VkusvillError):
+        vkusvill.create_cart_link([{"name": "Арахис", "xml_id": None}])

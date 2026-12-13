@@ -107,3 +107,16 @@ class CartTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def test_cart_merges_same_product():
+    def ing(name, unit='мл', xml_id='7'):
+        return {'name': name, 'unit': unit, 'qty': 30, 'allergens': [], 'price': 5, 'xml_id': xml_id,
+                'buy': 0.03, 'buy_unit': 'шт', 'unit_price': 150}
+
+    dishes = [{'ingredients': [ing('масло растительное')]},
+              {'ingredients': [ing('растительное масло'), ing('подсолнечное масло', 'ст.л.')]}]
+    item, = build_cart(dishes)['items']
+    assert (item['buy'], item['price'], item['amount']) == (1, 150, '60 мл + 30 ст.л.')
+    cart = build_cart(dishes, removed=['растительное масло'])
+    assert cart['items'] == [] and cart['removed'] == ['растительное масло']

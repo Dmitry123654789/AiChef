@@ -1,3 +1,4 @@
+"""Чаты, сообщения, блоки холста и ожидающие действия."""
 from django.db import models
 
 
@@ -5,18 +6,22 @@ class Chat(models.Model):
     """Чат: название и профиль пользователя."""
 
     title = models.CharField(max_length=120, default='Новый чат')
-    # «Профиль человека» целиком (cook/schemas.py, Profile): люди, дни, приёмы пищи,
-    # бюджет, коды аллергенов (banned), предпочтения. Пустой, пока агент ничего не извлёк.
     profile = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """Свежие чаты первыми."""
         ordering = ['-updated_at']
 
     def __str__(self):
         """Возвращает название чата."""
         return self.title
+
+    @classmethod
+    def with_requests(cls, running=()):
+        """Чаты с запросом, в том числе ещё не отвеченным (running): только они видны в списке."""
+        return cls.objects.filter(models.Q(messages__role='user') | models.Q(pk__in=running)).distinct()
 
 
 class Message(models.Model):
@@ -30,6 +35,7 @@ class Message(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """Порядок создания."""
         ordering = ['id']
 
 
@@ -47,6 +53,7 @@ class CanvasItem(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """Порядок создания."""
         ordering = ['id']
 
 
@@ -69,4 +76,5 @@ class PendingAction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """Порядок создания."""
         ordering = ['id']

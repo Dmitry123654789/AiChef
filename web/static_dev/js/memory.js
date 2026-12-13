@@ -1,5 +1,5 @@
 (() => {
-    const { el, postJson } = window.AiChef;
+    const { el, postJson, confirmBox } = window.AiChef;
     const list = document.getElementById('memory-list');
     const form = document.getElementById('memory-form');
     const keyInput = document.getElementById('memory-key');
@@ -29,9 +29,17 @@
             const del = el('button', 'btn btn--danger', 'Удалить');
             del.type = 'button';
             del.addEventListener('click', async () => {
-                if (!window.confirm(`Удалить «${item.key}» из памяти?`)) return;
-                items = (await postJson(`/memory/api/${item.id}/delete/`)).items;
-                render();
+                const box = confirmBox({
+                    title: 'Удалить из памяти?', content: `Запись «${item.key}»: ${item.value}`,
+                    accept: 'Удалить', danger: true,
+                });
+                if (!await box.result) return;
+                try {
+                    items = (await postJson(`/memory/api/${item.id}/delete/`)).items;
+                    render();
+                } catch (err) {
+                    window.alert(err.message);
+                }
             });
 
             row.appendChild(edit);

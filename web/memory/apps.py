@@ -1,3 +1,4 @@
+"""Приложение memory."""
 from django.apps import AppConfig
 
 

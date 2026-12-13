@@ -12,16 +12,11 @@ from cook.config import ALLERGENS, RECIPES_DIR
 
 logger = logging.getLogger(__name__)
 
-# Front-matter между строками `---` и тело документа.
 _FRONT_MATTER_RE = re.compile(r'^---\s*\n(.*?)\n---\s*\n(.*)$', re.S)
-# Раздел с шагами: `## Рецепт` до следующего `## ` или конца документа.
 _SECTION_RE = re.compile(r'^##\s+Рецепт\s*$(.*?)(?=^##\s|\Z)', re.M | re.S)
-# Нумерованные пункты (шаги).
 _STEP_RE = re.compile(r'^\s*\d+\.\s+(.*)$', re.M)
 
-# Обязательные поля рецепта.
 _REQUIRED_FIELDS = ('id', 'title', 'servings', 'minutes', 'ingredients')
-# Обязательные поля ингредиента.
 _REQUIRED_INGREDIENT_FIELDS = ('name', 'qty', 'unit', 'kcal')
 
 
@@ -65,7 +60,6 @@ def _normalize_ingredient(raw, where: str) -> dict:
     if missing:
         raise ValueError(f'{where}: у ингредиента нет полей {missing}')
 
-    # Отсутствие ключа allergens => None («состав неизвестен», статус needs_check).
     allergens = _check_allergens_code(
         raw['allergens'] if 'allergens' in raw else None, where)
 
@@ -104,8 +98,6 @@ def parse_recipe(text: str, path=None) -> dict | None:
             _normalize_ingredient(item, f'ingredient[{i}]')
             for i, item in enumerate(meta['ingredients'])
         ]
-        if not ingredients:
-            raise ValueError('список ingredients пуст')
 
         steps = _extract_steps(match.group(2))
         if not steps:
@@ -135,7 +127,7 @@ def load_recipes() -> list[dict]:
     recipes = []
     for path in sorted(RECIPES_DIR.glob('*.md')):
         recipe = parse_recipe(path.read_text(encoding='utf-8'), path)
-        if recipe and recipe.get('id'):
+        if recipe:
             recipes.append(recipe)
     return recipes
 

@@ -1,3 +1,4 @@
+"""Терминальный чат: локальный MCP-сервер и диалог про ужин."""
 import asyncio
 import os
 import sys
@@ -17,11 +18,12 @@ from cook.vkusvill import VkusvillError
 
 @asynccontextmanager
 async def connect_shopping_tool():
+    """Запускает MCP-сервер и отдаёт сессию с инструментом."""
     server = StdioServerParameters(
         command=sys.executable,
         args=["-m", "cook.mcp_server"],
         cwd=str(ROOT),
-        env={key: os.environ[key] for key in ("YANDEX_API_KEY", "YANDEX_FOLDER_ID", "AICHEF_RECIPES_DIR",
+        env={key: os.environ[key] for key in ("YANDEX_API_KEY", "YANDEX_FOLDER_ID",
                                               "VKUSVILL_MCP_URL", "VKUSVILL_ENABLED", "VKUSVILL_TIMEOUT")
              if key in os.environ},
     )
@@ -36,6 +38,7 @@ async def connect_shopping_tool():
 
 
 async def run_chat() -> None:
+    """Цикл чата в терминале."""
     client, model = build_model_client()
     async with client, connect_shopping_tool() as (session, tool):
         dialogue = DinnerDialogue(client, model, session, tool)
@@ -60,6 +63,7 @@ async def run_chat() -> None:
 
 
 def main() -> int:
+    """Точка входа; возвращает код выхода."""
     try:
         asyncio.run(run_chat())
     except KeyboardInterrupt:
