@@ -62,7 +62,6 @@ VKUSVILL_RATE_LIMIT = 55
 VKUSVILL_RATE_WINDOW = 60
 VKUSVILL_READ_TIMEOUT = 90
 VKUSVILL_RETRY_DELAYS = (5, 15, 40)
-INDEX_PATH = ROOT / "data" / "index" / "index.json"
 PICKS_PATH = ROOT / "data" / "index" / "picks.json"
 
 

@@ -2,6 +2,7 @@
 import asyncio
 import sys
 from collections import deque
+from contextlib import asynccontextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -16,7 +17,7 @@ from cook.agents import buyer, planner, profile  # noqa: E402
 from cook.domain import build_cart  # noqa: E402
 from cook.logs import TagFilter, tagged  # noqa: E402
 from cook.recipes import load_recipes  # noqa: E402
-from cook.vkusvill import call_store, parse_products  # noqa: E402
+from cook.vkusvill import VkusvillError, call_store, parse_products  # noqa: E402
 
 
 @pytest.fixture
@@ -61,6 +62,14 @@ def _run(**state):
     return pipeline.run('меню', {'profile': {}, 'dishes': [], 'memory': {}, **state})
 
 
+def _offer_first(monkeypatch, suits):
+    """Ставит первым в поиске рецепт с нужным свойством: тест не зависит от порядка файлов."""
+    recipes = sorted(load_recipes(), key=lambda r: not suits(r))
+    hits = [{'recipe_id': r['id'], 'section': 'Рецепт'} for r in recipes]
+    monkeypatch.setattr(planner, 'search_recipe', lambda *a, **k: hits)
+    return recipes[0]
+
+
 def test_menu_is_priced_and_shares_add_up(world):
     result = _run()
     cart = build_cart(result['dishes'])
@@ -68,8 +77,8 @@ def test_menu_is_priced_and_shares_add_up(world):
     assert cart['total'] == sum(d['cost'] for d in result['dishes']) == 100 * len(cart['items'])
 
 
-def test_missing_product_switches_recipe(world):
-    first = load_recipes()[0]
+def test_missing_product_switches_recipe(world, monkeypatch):
+    first = _offer_first(monkeypatch, lambda r: r['ingredients'][0]['substitutes'])
     world['missing'] = {first['ingredients'][0]['name']}
     result = _run()
     used = result['dishes'][0]
@@ -250,11 +259,6 @@ def test_product_without_weight_is_parsed():
     assert parse_products({'items': [item]})[0]['weight'] is None
 
 
-def test_product_without_weight_is_parsed():
-    item = {'id': 1, 'name': 'Морковь', 'unit': 'кг', 'price': {'current': 60}}
-    assert parse_products({'items': [item]})[0]['weight'] is None
-
-
 def test_request_cost_and_tag_are_logged(monkeypatch, caplog):
     usage = SimpleNamespace(prompt_tokens=1000, total_tokens=3000,
                             prompt_tokens_details=SimpleNamespace(cached_tokens=400))
@@ -368,10 +372,29 @@ def test_button_edit_touches_only_selected(world):
     assert change['index'] == 1 and change['after']['servings'] == 3 and change['after']['cost']
 
 
-def test_edit_that_cannot_exclude_allergen_is_refused(world):
+def test_edit_that_cannot_exclude_allergen_is_refused(world, monkeypatch):
+    _offer_first(monkeypatch, lambda r: any(i['allergens'] and not i['substitutes'] for i in r['ingredients']))
     first = _run()
     recipe = next(r for r in load_recipes() if r['id'] == first['dishes'][0]['recipe_id'])
     code = next(c for i in recipe['ingredients'] if not i['substitutes'] for c in i['allergens'] or [])
     world['profile'].update(edits=[_edit('adjust', [0], exclude=[code])])
     result = pipeline.propose('без аллергена', first['profile'], first['dishes'], [0])
     assert result['changes'] == [] and first['dishes'][0]['title'] in result['message']
+
+
+def test_site_cart_link_uses_shared_client(monkeypatch):
+    async def call_tool(name, args):
+        # позиции без xml_id не ищутся по названию и в ссылку не попадают
+        assert name == "vkusvill_cart_link_create" and args == {"products": [{"id": 7, "q": 1}]}
+        data = {"link": "https://vkusvill.ru/?share_basket=1"}
+        return SimpleNamespace(isError=False, structuredContent={"ok": True, "data": data})
+
+    @asynccontextmanager
+    async def store():
+        yield SimpleNamespace(call_tool=call_tool)
+
+    monkeypatch.setattr(vkusvill, "store_session", store)
+    assert vkusvill.create_cart_link([{"name": "Картофель", "xml_id": "7"}, {"name": "Арахис", "xml_id": None}]) == {
+        "url": "https://vkusvill.ru/?share_basket=1", "found": 1, "not_found": ["Арахис"]}
+    with pytest.raises(VkusvillError):
+        vkusvill.create_cart_link([{"name": "Арахис", "xml_id": None}])

@@ -225,7 +225,7 @@ def parse_ingredient(raw: str) -> dict:
     else:
         qty = int(value) if value.is_integer() else value
 
-    unit = m2.group("unit").strip() or None
+    unit = m2.group("unit").strip()
     return {"name": name, "qty": qty, "unit": unit, "kcal": 0, "allergens": None}
 
 
@@ -265,7 +265,7 @@ def parse_recipe(url: str) -> dict:
 
     ingredients = [parse_ingredient(s) for s in ingredients_raw]
     for ing in ingredients:
-        ing["allergens"] = detect_allergens([ing["name"]])
+        ing["allergens"] = detect_allergens([ing["name"]]) or None
 
     recipe_allergens = detect_allergens([i["name"] for i in ingredients])
 

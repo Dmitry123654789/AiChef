@@ -66,6 +66,9 @@ def _amount(item: dict, product: dict, grams: float, exact: bool = False) -> flo
     """
     unit = item['unit'].replace(' ', '')
     size = _pack_size(product)
+    # «по вкусу»: одна упаковка, весового товара — 100 г, а не килограмм
+    if not item['qty']:
+        return 0.1 if product['unit'] == 'кг' else 1
     if unit in _PIECES and product['unit'] == 'шт' and size:
         packs = item['qty'] / size
         return min(packs if exact else math.ceil(packs), 40)
@@ -230,6 +233,11 @@ def buy(menu: Menu, banned, comment: str | None = None) -> Menu:
             amount = math.ceil(round(amount, 2)) or 1
         group['cost'] = round(group['product']['price'] * amount)
     for dish in dishes:
+        for ing in dish['ingredients']:
+            pick = chosen.get((name_key(ing['name']), ing['unit']))
+            if pick:
+                pick['uses'] = pick.get('uses', 0) + 1
+    for dish in dishes:
         _apply(dish, chosen, banned)
     return menu
 
@@ -241,7 +249,7 @@ def _apply(dish: dict, chosen: dict, banned: set) -> None:
         if pick is None:
             ing.update(price=None, xml_id=None, buy=None, buy_unit=None, unit_price=None)
             continue
-        share = ing['qty'] / pick['total'] if pick['total'] else 0
+        share = ing['qty'] / pick['total'] if pick['total'] else 1 / pick['uses']
         group = pick['group']
         amount = pick['amount'] * share
         group['done'] += amount / group['amount']

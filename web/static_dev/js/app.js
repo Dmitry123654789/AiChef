@@ -163,7 +163,7 @@
                 name.appendChild(el('div', 'note', `вместо: ${ing.replaced_from}`));
             }
             row.appendChild(name);
-            row.appendChild(el('td', '', `${ing.qty} ${ing.unit}`));
+            row.appendChild(el('td', '', ing.qty ? `${ing.qty} ${ing.unit}` : ing.unit));
             row.appendChild(el('td', '', money(ing.price)));
             row.appendChild(el('td', '', String(ing.kcal)));
             const al = el('td', ing.allergens === null ? 'warn' : '', allergenText(ing.allergens));

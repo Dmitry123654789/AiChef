@@ -153,12 +153,6 @@ async def _cart_link(session, products: list[dict]) -> str:
     raise VkusvillError("ВкусВилл не вернул ожидаемую ссылку на корзину.")
 
 
-async def create_cart_link_async(products: list[dict]) -> str:
-    """products: [{id, q}] -> ссылка (терминальный чат)."""
-    async with store_session() as session:
-        return await _cart_link(session, products)
-
-
 def _quantity(item: dict) -> float:
     """Количество для ссылки: штучные товары округляются вверх, весовые — до сотых."""
     amount = item.get('buy') or 1

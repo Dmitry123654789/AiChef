@@ -4,7 +4,7 @@ import logging
 import time
 from contextvars import ContextVar
 
-from openai import APIConnectionError, APIError, APIStatusError, AsyncOpenAI, OpenAI
+from openai import APIConnectionError, APIError, APIStatusError, OpenAI
 
 from cook.config import (LLM_MAX_TOKENS, LLM_PRICE_CACHED, LLM_PRICE_INPUT, LLM_PRICE_OUTPUT,
                          LLM_REASONING_EFFORT, LLM_STRONG_REASONING_EFFORT, LLM_TIMEOUT,
@@ -52,13 +52,6 @@ def _client_config() -> dict:
     }
 
 
-def build_model_client() -> tuple[AsyncOpenAI, str]:
-    """Асинхронный клиент Yandex AI Studio и URI модели (cook/cli.py)."""
-    client = AsyncOpenAI(
-        **_client_config(), timeout=LLM_TIMEOUT, max_retries=0)
-    return client, YANDEX_MODEL
-
-
 def build_client() -> OpenAI:
     """Синхронный клиент Yandex Cloud (эмбеддинги для cook/rag.py)."""
     return OpenAI(**_client_config(), timeout=60, max_retries=1)
@@ -101,20 +94,6 @@ def log_usage() -> None:
     calls, prompt, cached, output = _usage.get()
     logger.info('ИТОГО за запрос: вызовов=%s токенов=%s (вход=%s, из_кэша=%s, выход=%s) стоимость≈%.4f ₽',
                 calls, prompt + output, prompt, cached, output, _cost(prompt, cached, output))
-
-
-async def complete(client, model: str, messages: list[dict], tools: list[dict] | None = None):
-    """Один запрос чата (при необходимости с инструментами); возвращает первый вариант ответа."""
-    kwargs = {'model': model, 'messages': messages, 'max_tokens': LLM_MAX_TOKENS}
-    if tools:
-        kwargs['tools'] = tools
-    try:
-        response = await client.chat.completions.create(**kwargs)
-    except APIError as exc:
-        raise _llm_error(exc) from exc
-    if not response.choices:
-        raise DialogueError("Модель вернула пустой ответ.")
-    return response.choices[0]
 
 
 def ask_llm(system: str, user, *, agent: str, strong: bool = False,

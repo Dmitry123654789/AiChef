@@ -29,13 +29,13 @@
 
 ## B. Агенты и MCP
 
-Файлы: `cook/pipeline.py`, `cook/agents/`, `cook/llm.py`, `cook/vkusvill.py`, `cook/api.py`,
-`cook/mcp_server.py`. Схема работы — в docstring `cook/pipeline.py`.
+Файлы: `cook/pipeline.py`, `cook/agents/`, `cook/llm.py`, `cook/vkusvill.py`, `cook/api.py`.
+Схема работы — в docstring `cook/pipeline.py`.
 
 | Id | P | Где | Задача |
 | ---- | --- | ----- | -------- |
 | B-3 | P0 | `cook/agents/judge.py` | Судья: проверка сообщений, документов и ответов MCP на инъекции |
-| B-10 (частично: инструмент `build_shopping_list` на тестовом каталоге) | P1 | `cook/mcp_server.py` | Собственный MCP-сервер, минимум один инструмент, реально вызываемый агентом |
+| B-10 (не выполнено: прежний инструмент удалён вместе с терминальным чатом) | P1 | `cook/` | Собственный MCP-сервер, минимум один инструмент, реально вызываемый агентом |
 | B-11 | P2 | `tests/` | Набор атак и результаты проверки (описание ниже) |
 
 **B-11.** Файл `tests/test_injections.py` и таблица результатов в README: не менее 10 атак в трёх

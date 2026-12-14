@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import logging
-import math
 
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -20,7 +19,8 @@ from cook.rag_common import (
     get_embedder, 
     text_hash, 
     YandexEmbedder, 
-    atomic_write, 
+    atomic_write,
+    cosine_scores,
     load_previous_index,
     DEFAULT_MIN_SCORE,
     RELATIVE_CUTOFF,
@@ -30,9 +30,6 @@ from cook.schemas import RecipeHit
 
 
 logger = logging.getLogger(__name__)
-
-DEFAULT_MIN_SCORE = 0.30
-RELATIVE_CUTOFF = 0.70
 
 @dataclass
 class Chunk:
@@ -117,82 +114,6 @@ def _make_chunks(recipe: dict) -> list[Chunk]:
     return chunks
 
 
-def _text_hash(text: str) -> str:
-
-    """Хэш текста чанка для кэша."""
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-def _load_previous_index() -> dict | None:
-    """Прежний индекс или None."""
-    if not INDEX_PATH.exists():
-        return None
-    try:
-        return json.loads(INDEX_PATH.read_text(encoding="utf-8"))
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("Старый индекс не читается (%s) — соберём заново", exc)
-        return None
-
-
-class YandexEmbedder:
-    """Обёртка над OpenAI-совместимым клиентом Yandex для эмбеддингов."""
-
-    def __init__(
-        self,
-        client,
-        *,
-        doc_model: str = DOC_EMBEDDING_MODEL,
-        query_model: str = QUERY_EMBEDDING_MODEL,
-        dimensions: int = EMBEDDING_DIM,
-    ):
-        """Запоминает клиент, модели и размерность."""
-        self._client = client
-        self._doc_model = doc_model
-        self._query_model = query_model
-        self._dimensions = dimensions
-        self.doc_api_calls = 0
-        self.query_api_calls = 0
-
-    def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        """Эмбеддинги документов по одному."""
-        if not texts:
-            return []
-        result: list[list[float]] = []
-        for text in texts:
-            self.doc_api_calls += 1
-            result.append(self._embed(text, self._doc_model))
-        return result
-
-    def _embed(self, text: str, model: str) -> list[float]:
-        """Один запрос эмбеддинга."""
-        response = self._client.embeddings.create(
-            input=text, model=model, dimensions=self._dimensions, encoding_format="float")
-        return response.data[0].embedding
-
-    @lru_cache(maxsize=256)
-    def embed_query(self, text: str) -> tuple[float, ...]:
-        """Эмбеддинг запроса; кэшируется в процессе (одинаковые запросы — 0 вызовов)."""
-        self.query_api_calls += 1
-        return tuple(self._embed(text, self._query_model))
-
-
-@lru_cache(maxsize=1)
-def _get_embedder() -> YandexEmbedder:
-    """Общий на процесс эмбеддер."""
-    return YandexEmbedder(build_client())
-
-
-def _atomic_write(path: Path, payload: dict) -> None:
-    """Пишет JSON через временный файл."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
-
-
-def _chunk_hash(chunk: Chunk) -> str:
-    return text_hash(chunk.text)
-
-
 def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) -> dict:
     embedder = embedder or get_embedder()
 
@@ -247,7 +168,7 @@ def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) 
     to_embed_texts: list[str] = []
     to_embed_idx: list[int] = []
     for i, chunk in enumerate(all_chunks):
-        h = _text_hash(chunk.text)
+        h = text_hash(chunk.text)
         hashes.append(h)
         if h not in cache:
             to_embed_texts.append(chunk.text)
@@ -322,37 +243,13 @@ def search_recipe(
         if c.get("section") == "Рецепт"
     }
 
-    query_vec = embedder.embed_query(query)
-    q_norm = math.sqrt(sum(x * x for x in query_vec))
-    if q_norm == 0:
-        return []
-
-    scored: list[tuple[float, dict]] = []
-    for c in chunks:
-        hard = set(c.get("allergens") or [])
-        if banned_set and (banned_set & hard):
-            continue
-        vec = c["embedding"]
-        c_norm = math.sqrt(sum(x * x for x in vec))
-        if c_norm == 0:
-            continue
-        dot = sum(a * b for a, b in zip(query_vec, vec))
-        scored.append((dot / (q_norm * c_norm), c))
-
-    if not scored:
-        return []
-
-    scored.sort(key=lambda t: t[0], reverse=True)
-
-    # Абсолютный + относительный порог
-    top_score = scored[0][0]
-    effective_min = max(min_score, top_score * relative_cutoff)
+    allowed = [c for c in chunks if not banned_set & set(c.get("allergens") or [])]
+    scored = cosine_scores(embedder.embed_query(query), allowed,
+                           min_score=min_score, relative_cutoff=relative_cutoff)
 
     hits: list[RecipeHit] = []
     seen_recipes: set[str] = set()
     for score, c in scored:
-        if score < effective_min:
-            break                    # отсортировано — дальше только хуже
         rid = c["doc_id"]
         if rid in seen_recipes:
             continue

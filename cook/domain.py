@@ -125,7 +125,7 @@ def build_cart(dishes: list[dict], removed=(), by_product: bool = True) -> dict:
             if item['buy_unit'] == 'шт':
                 item['buy'] = max(math.ceil(round(item['buy'], 2)), 1)
             item['price'] = round(item['unit_price'] * item['buy'])
-        item['amount'] = ' + '.join(f'{qty:g} {unit}' for unit, qty in item.pop('amounts').items())
+        item['amount'] = ' + '.join(f'{qty:g} {unit}' if qty else unit for unit, qty in item.pop('amounts').items())
     all_items = sorted(merged.values(), key=lambda i: i['name'])
     removed = {name_key(name): name for name in removed}
     items, gone = [], set()

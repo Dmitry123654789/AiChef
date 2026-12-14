@@ -18,6 +18,11 @@ _STEP_RE = re.compile(r'^\s*\d+\.\s+(.*)$', re.M)
 
 _REQUIRED_FIELDS = ('id', 'title', 'servings', 'minutes', 'ingredients')
 _REQUIRED_INGREDIENT_FIELDS = ('name', 'qty', 'unit', 'kcal')
+_UNITS = {
+    'ст. ложка': 'ст.л.', 'ст. ложки': 'ст.л.', 'ст. ложек': 'ст.л.',
+    'ч. ложка': 'ч.л.', 'ч. ложки': 'ч.л.', 'ч. ложек': 'ч.л.',
+    'зубчик': 'зубч.', 'зубчика': 'зубч.', 'зубчиков': 'зубч.',
+}
 
 
 def _extract_steps(body: str) -> list[str]:
@@ -71,7 +76,7 @@ def _normalize_ingredient(raw, where: str) -> dict:
     return {
         'name': str(raw['name']),
         'qty': raw['qty'],
-        'unit': str(raw['unit']),
+        'unit': _UNITS.get(str(raw['unit']), str(raw['unit'])),
         'kcal': raw['kcal'],
         'allergens': allergens,
         'substitutes': substitutes,
