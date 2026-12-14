@@ -33,6 +33,7 @@ class Recipe(TypedDict):
     minutes: int
     allergens: list          # аллергены блюда целиком
     tags: list
+    photo_url: str           # ссылка на фото блюда ("" если не найдена)
     ingredients: list        # список RecipeIngredient
     steps: list
 
@@ -43,6 +44,7 @@ class RecipeHit(TypedDict):
     title: str
     source_url: str | None
     section: str             # раздел документа, откуда взят фрагмент
+    text: str                # рецепт
     score: float
 
 

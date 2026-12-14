@@ -21,6 +21,9 @@ def _env(name: str, default: str | None = None) -> str | None:
 # Рецепты: один *.md на рецепт (формат — data/recipes/karbonara.md, разбор — cook/recipes.py)
 RECIPES_DIR = Path(os.getenv(
     'AICHEF_RECIPES_DIR', ROOT / 'data' / 'recipes'))
+# Советы (формат — data/advices/desserts_baking.md)
+ADVICES_DIR = Path(os.getenv(
+    'AICHEF_RECIPES_DIR', ROOT / 'data' / 'advices'))
 
 # Тестовый каталог для собственного MCP-сервера (инструмент build_shopping_list)
 DINNER_FIXTURE_PATH = ROOT / 'data' / 'mcp_dinner_cases.json'
@@ -53,7 +56,10 @@ LLM_MAX_TOKENS = 4096
 DOC_EMBEDDING_MODEL = f"emb://{YANDEX_FOLDER_ID or ''}/text-embeddings-v2-doc/latest"
 QUERY_EMBEDDING_MODEL = f"emb://{YANDEX_FOLDER_ID or ''}/text-embeddings-v2-query/latest"
 EMBEDDING_DIM = 256
-INDEX_PATH = ROOT / "data" / "index" / "index.json"
+
+INDEX_DIR = ROOT / "data" / "index"
+RECIPES_INDEX_PATH = INDEX_DIR / "recipes.json"
+ADVICES_INDEX_PATH  = INDEX_DIR / "advices.json"
 
 # Справочник аллергенов «код → название для пользователя». Единый источник кодов для:
 # рецептов (поле allergens), агента «Профиль», проверки в cook/domain.py и подписей на сайте.
