@@ -1,16 +1,18 @@
+"""Подбор товаров по рецепту из базы для терминального чата."""
 import asyncio
 import json
 import re
 from decimal import Decimal
 
-from cook.domain import build_dish
+from cook.domain import SPOONS, build_dish
 from cook.rag import search_recipe
 from cook.recipes import get_recipe
 from cook.shopping import ProductNotFound, find_ingredient
-from cook.vkusvill import StoreError, store_session
+from cook.vkusvill import VkusvillError, store_session
 
 
 async def shop_recipe(servings: int, *, query: str | None, recipe_id: str | None) -> dict:
+    """Список покупок по запросу или ID рецепта."""
     section = "Ингредиенты"
     if query is not None:
         hits = await asyncio.to_thread(search_recipe, query, limit=1)
@@ -30,7 +32,7 @@ async def shop_recipe(servings: int, *, query: str | None, recipe_id: str | None
         for item in dish["ingredients"]:
             name, unit = item["name"], item["unit"]
             amount = Decimal(str(item["qty"]))
-            conversion = {"ч.л.": 5, "ст.л.": 15}.get(unit.replace(" ", ""))
+            conversion = SPOONS.get(unit.replace(" ", ""))
             if conversion:
                 amount *= conversion
                 unit = "мл"
@@ -44,8 +46,8 @@ async def shop_recipe(servings: int, *, query: str | None, recipe_id: str | None
                 missing.append(label)
                 continue
             if any(row["product_id"] == product["product_id"] for row in products):
-                raise StoreError("Две позиции рецепта соответствуют одному товару. Проверь состав.")
+                raise VkusvillError("Две позиции рецепта соответствуют одному товару. Проверь состав.")
             products.append(product)
     return {"dish": dish["title"], "servings": servings, "recipe_id": recipe_id,
-            "source": recipe["source_url"] or recipe_id, "section": section,
+            "source": recipe["source_url"] or recipe["source_note"] or recipe_id, "section": section,
             "shopping_list": products, "missing": missing}

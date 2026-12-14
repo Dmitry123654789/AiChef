@@ -77,7 +77,7 @@ ingredients:
     substitutes:
       - name: "Сметана безлактозная"
         kcal: 400
-        allergens: []
+        allergens: ["milk"]
 ---
 
 ## Рецепт

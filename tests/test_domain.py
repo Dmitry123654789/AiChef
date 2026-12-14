@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from cook.domain import build_cart, build_dish, check_allergens  # noqa: E402
 
-# TODO(A-6, P2): тесты разбора рецептов (cook/recipes.py) и поиска (cook/rag.py):
+# TODO(A-5, P2): тесты разбора рецептов (cook/recipes.py) и поиска (cook/rag.py):
 #   корректный и битый файл, неизвестный код аллергена, ингредиент без allergens
 #   даёт None, пустой результат поиска.
 # TODO(B-11, P2): тесты агентов и конвейера с подменой cook.llm.ask_llm: маршрут
@@ -107,3 +107,16 @@ class CartTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def test_cart_merges_same_product():
+    def ing(name, unit='мл', xml_id='7'):
+        return {'name': name, 'unit': unit, 'qty': 30, 'allergens': [], 'price': 5, 'xml_id': xml_id,
+                'buy': 0.03, 'buy_unit': 'шт', 'unit_price': 150}
+
+    dishes = [{'ingredients': [ing('масло растительное')]},
+              {'ingredients': [ing('растительное масло'), ing('подсолнечное масло', 'ст.л.')]}]
+    item, = build_cart(dishes)['items']
+    assert (item['buy'], item['price'], item['amount']) == (1, 150, '60 мл + 30 ст.л.')
+    cart = build_cart(dishes, removed=['растительное масло'])
+    assert cart['items'] == [] and cart['removed'] == ['растительное масло']

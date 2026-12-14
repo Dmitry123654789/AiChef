@@ -1,3 +1,4 @@
+"""Память пользователя."""
 from django.db import models
 
 
@@ -9,6 +10,7 @@ class MemoryItem(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """Сортировка по названию."""
         ordering = ['key']
 
     def __str__(self):

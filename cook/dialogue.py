@@ -1,14 +1,13 @@
+"""Диалог терминального чата: модель вызывает инструмент списка покупок."""
 import json
 
+from cook.llm import DialogueError, complete
 from cook.shopping import load_recipe
 from cook.vkusvill import create_cart_link_async as create_cart_link
 
 
-class DialogueError(RuntimeError):
-    pass
-
-
 def format_shopping_list(cart: dict) -> str:
+    """Список покупок текстом."""
     lines = [cart["dish"], f"Количество порций — {cart['servings']}", "Список покупок:"]
     if cart.get("source"):
         lines.insert(1, f"Источник — {cart['source']} (раздел «{cart['section']}»)")
@@ -27,7 +26,9 @@ def format_shopping_list(cart: dict) -> str:
 
 
 class DinnerDialogue:
+    """Один разговор: история и товары для корзины."""
     def __init__(self, client, model: str, session, tool):
+        """Готовит описание инструмента и системную инструкцию."""
         self.client = client
         self.model = model
         self.session = session
@@ -72,18 +73,8 @@ class DinnerDialogue:
             ),
         }]
 
-    async def _complete(self, messages: list[dict]):
-        response = await self.client.chat.completions.create(
-            model=self.model,
-            messages=messages,
-            tools=[self.tool],
-            max_tokens=4096,
-        )
-        if not response.choices:
-            raise DialogueError("Модель вернула пустой ответ.")
-        return response.choices[0]
-
     async def _get_cart(self, call) -> dict:
+        """Вызывает инструмент с аргументами модели."""
         try:
             arguments = json.loads(call.function.arguments)
         except (json.JSONDecodeError, TypeError) as exc:
@@ -105,6 +96,7 @@ class DinnerDialogue:
         return result.structuredContent
 
     async def reply(self, user_text: str) -> str:
+        """Отвечает на реплику или команду /cart."""
         command = user_text.strip()
         if command in {"/cart", "/cart."}:
             if self.cart_link is None:
@@ -115,11 +107,11 @@ class DinnerDialogue:
             return f"Корзина ВкусВилла: {self.cart_link}"
         if command.startswith("/"):
             return "Неизвестная команда. Для ссылки на корзину введи /cart"
-        # A new request may change portions, ingredients or restrictions.
+        # новый запрос может изменить порции или ограничения: старая корзина недействительна
         self.pending_products = None
         self.cart_link = None
         messages = [*self.history, {"role": "user", "content": user_text}]
-        choice = await self._complete(messages)
+        choice = await complete(self.client, self.model, messages, [self.tool])
         if choice.finish_reason == "tool_calls":
             calls = choice.message.tool_calls or []
             if len(calls) != 1 or calls[0].type != "function":

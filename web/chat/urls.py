@@ -1,3 +1,4 @@
+"""Маршруты чата."""
 from django.urls import path
 
 from chat import views
@@ -16,6 +17,8 @@ urlpatterns = [
     path('api/chat/<int:chat_id>/cart-link/', views.api_cart_link, name='cart_link'),
     path('api/chat/<int:chat_id>/cart-remove/', views.api_cart_remove, name='cart_remove'),
     path('api/chat/<int:chat_id>/cart-restore/', views.api_cart_restore, name='cart_restore'),
+    path('api/progress/<str:request_id>/', views.api_progress, name='progress'),
+    path('api/progress/<str:request_id>/cancel/', views.api_cancel, name='cancel'),
     path('api/pending/<int:pending_id>/confirm/', views.api_confirm, name='confirm'),
     path('api/pending/<int:pending_id>/reject/', views.api_reject, name='reject'),
 ]

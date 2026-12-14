@@ -26,7 +26,7 @@ ingredients:
     substitutes:
       - name: "Безлактозное молоко"
         kcal: 240
-        allergens: []
+        allergens: ["milk"]
   - name: "Яйца куриные"
     qty: 2
     unit: "шт."

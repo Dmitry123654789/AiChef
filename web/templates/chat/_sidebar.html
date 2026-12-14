@@ -1,16 +1,16 @@
 {% load static %}
-<aside class="sidebar">
+<aside class="sidebar" id="sidebar">
     <a class="brand" href="{% url 'chat:index' %}">
         <img src="{% static 'img/logo.svg' %}" alt="" width="32" height="32">
         <span>AiChef</span>
     </a>
     <form method="post" action="{% url 'chat:new' %}">
         {% csrf_token %}
-        <button type="submit" class="btn btn--wide">Новый чат</button>
+        <button type="submit" id="new-chat" class="btn btn--wide"{% if is_new %} disabled{% endif %}>Новый чат</button>
     </form>
     <nav class="chat-list" aria-label="Чаты">
         {% for c in chats %}
-        <div class="chat-list__row{% if chat and c.id == chat.id %} is-active{% endif %}">
+        <div class="chat-list__row{% if chat and c.id == chat.id %} is-active{% endif %}"{% if is_new and c.id == chat.id %} hidden{% endif %}>
             <a href="{% url 'chat:page' c.id %}">{{ c.title }}</a>
             <form method="post" action="{% url 'chat:delete' c.id %}"
                   data-confirm="Удалить чат «{{ c.title }}» вместе с его холстом?">

@@ -1,10 +1,10 @@
-import json
-
+"""Страница и API памяти."""
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
-from chat.models import Chat
+from chat import progress
+from chat.views import _bad, _body
 from memory.models import MemoryItem
 
 
@@ -16,7 +16,7 @@ def _items():
 def index(request):
     """Страница памяти пользователя."""
     return render(request, 'memory/index.html', {
-        'chats': Chat.objects.all(),
+        'chats': progress.chat_list(),
         'items': _items(),
     })
 
@@ -24,14 +24,13 @@ def index(request):
 @require_POST
 def save(request):
     """Создаёт или обновляет запись памяти."""
-    try:
-        payload = json.loads(request.body)
-    except json.JSONDecodeError:
-        return JsonResponse({'error': 'Некорректный JSON'}, status=400)
+    payload = _body(request)
+    if payload is None:
+        return _bad('Некорректный JSON')
     key = str(payload.get('key', '')).strip()[:60]
     value = str(payload.get('value', '')).strip()[:500]
     if not key or not value:
-        return JsonResponse({'error': 'Нужны название и значение'}, status=400)
+        return _bad('Нужны название и значение')
     MemoryItem.objects.update_or_create(key=key, defaults={'value': value})
     return JsonResponse({'items': _items()})
 

@@ -4,9 +4,8 @@ from typing import Annotated, Any
 from mcp.server.fastmcp import FastMCP
 from pydantic import Field
 
-from cook.shopping import Ingredient, TOOL_NAME, build_shopping_list
+from cook.shopping import Ingredient, TOOL_NAME, build_shopping_list, load_recipe
 from cook.recipe_shopping import shop_recipe
-from cook.shopping import load_recipe
 
 
 mcp = FastMCP("aishef")
@@ -27,7 +26,6 @@ async def shopping_list(
     Например: {"servings":1,"ingredients":[{"query":"морковь","amount":500,"unit":"г"}]}.
     """
     if recipe_query:
-        # Поиск в базе определяет состав, даже если модель продублировала название блюда.
         return await shop_recipe(servings, query=recipe_query, recipe_id=None)
     if recipe_id and recipe_id != load_recipe()["id"]:
         return await shop_recipe(servings, query=None, recipe_id=recipe_id)

@@ -1,3 +1,4 @@
+"""Приложение chat."""
 from django.apps import AppConfig
 
 

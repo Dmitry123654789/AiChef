@@ -1,3 +1,4 @@
+"""Маршруты памяти."""
 from django.urls import path
 
 from memory import views

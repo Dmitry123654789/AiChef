@@ -1,11 +1,12 @@
-"""Печатает список тулов ВкусВилла и их схемы, чтобы сверить cook/vkusvill.py."""
+"""Печатает схемы тулов ВкусВилла; с аргументом — сырой ответ поиска товара."""
 import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from cook.vkusvill import list_tools  # noqa: E402
+from cook.vkusvill import list_tools, raw_search  # noqa: E402
 
 if __name__ == '__main__':
-    print(json.dumps(list_tools(), ensure_ascii=False, indent=2))
+    result = raw_search(' '.join(sys.argv[1:])) if sys.argv[1:] else list_tools()
+    print(json.dumps(result, ensure_ascii=False, indent=2))

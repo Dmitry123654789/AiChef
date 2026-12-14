@@ -1,3 +1,4 @@
+"""Подбор товаров и пересчёт количества в единицы магазина."""
 import json
 import re
 from decimal import Decimal, ROUND_CEILING
@@ -7,33 +8,40 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from cook.vkusvill import StoreError, call_store, store_session
+from cook.vkusvill import VkusvillError, call_store, store_session
 
 
 TOOL_NAME = "build_shopping_list"
 
 
-class ProductNotFound(StoreError):
-    pass
+class ProductNotFound(VkusvillError):
+    """Подходящего товара нет."""
 
 
 RECIPE_PATH = Path(__file__).parent.parent / "data" / "recipes" / "chicken_rice_broccoli.json"
 
 
 def load_recipe() -> dict:
+    """Сохранённый рецепт курицы с рисом."""
     return json.loads(RECIPE_PATH.read_text(encoding="utf-8"))
 
 
 class Ingredient(BaseModel):
+    """Продукт и количество на одну порцию."""
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     query: Annotated[str, Field(min_length=1, max_length=100)]
     amount: Annotated[float, Field(gt=0, le=100000, strict=True, allow_inf_nan=False)]
     unit: Literal["г", "мл", "уп"]
 
 
-def purchase_quantity(item: dict, amount: Decimal, unit: str = "г") -> Decimal | None:
+def purchase_quantity(item: dict, amount: Decimal, unit: str = "г", exact: bool = False) -> Decimal | None:
+    """Сколько купить в единицах магазина; exact=True — без округления до целых упаковок."""
+    def whole(value: Decimal) -> Decimal:
+        """Округляет до целых упаковок, если нужно."""
+        return value if exact else value.to_integral_value(rounding=ROUND_CEILING)
+
     if unit == "уп":
-        return amount.to_integral_value(rounding=ROUND_CEILING) if item.get("unit") == "шт" else None
+        return whole(amount) if item.get("unit") == "шт" else None
     bulk = "кг" if unit == "г" else "л"
     if item.get("unit") == bulk:
         return (amount / 1000).quantize(Decimal("0.01"), rounding=ROUND_CEILING)
@@ -42,7 +50,7 @@ def purchase_quantity(item: dict, amount: Decimal, unit: str = "г") -> Decimal 
         if volume:
             size = Decimal(volume[1].replace(",", ".")) * (1000 if volume[2] == "л" else 1)
             if size > 0:
-                return (amount / size).to_integral_value(rounding=ROUND_CEILING)
+                return whole(amount / size)
     weight = item.get("weight")
     if item.get("unit") != "шт" or not isinstance(weight, dict):
         return None
@@ -52,12 +60,13 @@ def purchase_quantity(item: dict, amount: Decimal, unit: str = "г") -> Decimal 
         return None
     pack = Decimal(str(value)) * scale
     if pack.is_finite() and pack > 0:
-        return (amount / pack).to_integral_value(rounding=ROUND_CEILING)
+        return whole(amount / pack)
     return None
 
 
 async def build_shopping_list(recipe_id: str | None, servings: int, dish: str | None = None,
                               ingredients: list[Ingredient] | None = None) -> dict:
+    """Ищет товары для блюда на servings порций."""
     if type(servings) is not int or servings < 1:
         raise ValueError("Число порций должно быть положительным целым числом.")
 
@@ -79,20 +88,21 @@ async def build_shopping_list(recipe_id: str | None, servings: int, dish: str | 
         for query, amount, unit, catalog_name in rows:
             product = await find_ingredient(session, query, amount * servings, unit, catalog_name)
             if any(row["product_id"] == product["product_id"] for row in shopping_list):
-                raise StoreError("Два ингредиента совпали с одним товаром. Объедини количества.")
+                raise VkusvillError("Два ингредиента совпали с одним товаром. Объедини количества.")
             shopping_list.append(product)
     return {"dish": dish, "servings": servings, "shopping_list": shopping_list}
 
 
 async def find_ingredient(session, query: str, amount: Decimal, unit: str, catalog_name: str | None,
                           *, recipe_ingredient: bool = False) -> dict:
+    """Первый подходящий товар с известной фасовкой."""
     data = await call_store(session, "vkusvill_products_search", {
         "q": query, "mode": "custom", "limit": 10,
         "fields": ["id", "name", "unit", "weight", "category"],
     })
     items = data.get("items")
     if not isinstance(items, list):
-        raise StoreError("ВкусВилл вернул неизвестный формат каталога.")
+        raise VkusvillError("ВкусВилл вернул неизвестный формат каталога.")
     for item in items:
         if not isinstance(item, dict) or type(item.get("id")) is not int or item["id"] <= 0:
             continue
@@ -119,7 +129,7 @@ async def find_ingredient(session, query: str, amount: Decimal, unit: str, catal
         if quantity is None:
             continue
         if quantity > 40:
-            raise StoreError("Количество товара превышает предел ВкусВилла. Уменьши число порций.")
+            raise VkusvillError("Количество товара превышает предел ВкусВилла. Уменьши число порций.")
         return {
             "product_id": item["id"], "name": name, "quantity": float(amount),
             "unit": "g" if unit == "г" else unit, "purchase_quantity": float(quantity), "purchase_unit": item["unit"],

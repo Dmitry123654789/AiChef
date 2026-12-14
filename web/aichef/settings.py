@@ -1,19 +1,18 @@
+"""Настройки Django; cook лежит в корне репозитория, рядом с web/."""
 import os
 import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
 
-BASE_DIR = Path(__file__).resolve().parent.parent      # web/
+BASE_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = BASE_DIR.parent
 
-# ИИ-часть (пакет cook) лежит в корне репозитория
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 load_dotenv(REPO_ROOT / '.env')
 
-# TODO(C-8, P3): перед развёртыванием убрать значения по умолчанию:
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'dev-insecure-key')
 DEBUG = os.getenv('DJANGO_DEBUG', 'True').lower() in ('true', '1', 'yes')
 ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
@@ -61,7 +60,6 @@ TIME_ZONE = 'Europe/Moscow'
 USE_I18N = True
 USE_TZ = True
 
-# Статика
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [
@@ -70,15 +68,27 @@ STATICFILES_DIRS = [
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# TODO(C-3, P1): писать логи в файл logs/ (папка в .gitignore) вместе с консолью:
-#   вызовы агентов и инструментов, ошибки, расход токенов (пишут cook и chat).
-#   Формат с временем и именем логгера.
+LOG_DIR = REPO_ROOT / 'logs'
+LOG_DIR.mkdir(exist_ok=True)
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
-    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'filters': {'tag': {'()': 'cook.logs.TagFilter'}},
+    'formatters': {'full': {'()': 'cook.logs.LineFormatter',
+                            'format': '%(asctime)s %(levelname)s %(name)s [%(tag)s] %(message)s'}},
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'filters': ['tag'], 'formatter': 'full'},
+        'file': {'class': 'logging.handlers.RotatingFileHandler', 'filename': LOG_DIR / 'aichef.log',
+                 'maxBytes': 5_000_000, 'backupCount': 5, 'encoding': 'utf-8', 'delay': True,
+                 'filters': ['tag'], 'formatter': 'full'},
+    },
+    'root': {'handlers': ['console', 'file'], 'level': 'WARNING'},
     'loggers': {
-        'cook': {'handlers': ['console'], 'level': 'INFO'},
-        'chat': {'handlers': ['console'], 'level': 'INFO'},
+        'django': {'handlers': [], 'level': 'INFO', 'propagate': True},
+        'django.server': {'handlers': [], 'level': 'WARNING', 'propagate': True},
+        'mcp': {'level': 'CRITICAL'},
+        'httpx': {'level': 'WARNING'},
+        'cook': {'level': 'INFO'},
+        'chat': {'level': 'INFO'},
     },
 }

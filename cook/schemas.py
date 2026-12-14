@@ -2,8 +2,8 @@
 """
 from typing import TypedDict
 
+from cook.config import ALLERGENS, MAX_DAYS, MAX_PEOPLE, MEALS
 
-# ---------- рецепты (data/recipes/*.md, раздел A) ----------
 
 class RecipeSubstitute(TypedDict):
     """Безопасная замена ингредиента."""
@@ -13,13 +13,16 @@ class RecipeSubstitute(TypedDict):
 
 
 class RecipeIngredient(TypedDict):
-    """Ингредиент рецепта на servings порций."""
+    """Ингредиент рецепта на servings порций.
+
+    allergens None — состав неизвестен; substitutes — список RecipeSubstitute, может отсутствовать.
+    """
     name: str
     qty: float
     unit: str
     kcal: int
-    allergens: list | None  # None = состав неизвестен, нужно проверить
-    substitutes: list       # список RecipeSubstitute, может отсутствовать
+    allergens: list | None
+    substitutes: list
 
 
 class Recipe(TypedDict):
@@ -27,11 +30,11 @@ class Recipe(TypedDict):
     id: str
     title: str
     source_url: str | None
-    source_note: str | None  # источник без ссылки (книга, документ и т.п.)
+    source_note: str | None
     cuisine: str | None
     servings: int
     minutes: int
-    allergens: list          # аллергены блюда целиком
+    allergens: list
     tags: list
     photo_url: str           # ссылка на фото блюда ("" если не найдена)
     ingredients: list        # список RecipeIngredient
@@ -44,27 +47,24 @@ class RecipeHit(TypedDict):
     title: str
     source_url: str | None
     section: str             # раздел документа, откуда взят фрагмент
-    text: str                # рецепт
     score: float
 
 
-# ---------- «Профиль человека» (агент Профиль → Планировщик, Проверка) ----------
-
 class Profile(TypedDict):
+    """Профиль: days 1..MAX_DAYS; budget в ₽, 0 — без ограничений; banned — коды, None — ещё не спрашивали."""
     people: int | None
-    days: int | None          # 1..MAX_DAYS
-    meals: list               # приёмы пищи: «завтрак», «обед», «ужин»
-    budget: int | None        # ₽ на всё меню
-    banned: list              # коды аллергенов из cook.config.ALLERGENS
-    preferences: list         # свободные пожелания: «без рыбы», «острое»
+    days: int | None
+    meals: list
+    budget: int | None
+    banned: list | None
+    preferences: list
 
-
-# ---------- блюдо, меню и корзина ----------
 
 class AllergenCheck(TypedDict):
-    status: str     # safe | needs_check | blocked
-    contains: list  # ингредиенты с запрещёнными аллергенами
-    unknown: list   # ингредиенты с неизвестным составом
+    """status: safe | needs_check | blocked; contains и unknown — названия ингредиентов."""
+    status: str
+    contains: list
+    unknown: list
 
 
 class Ingredient(TypedDict):
@@ -72,76 +72,189 @@ class Ingredient(TypedDict):
     name: str
     qty: float
     unit: str
-    price: int | None      # ₽; None, пока закупщик не нашёл товар
-    xml_id: str | None     # id товара во ВкусВилле (ставит закупщик)
+    price: int | None
+    xml_id: str | None
     kcal: int
-    allergens: list | None  # None = состав неизвестен, нужно проверить
+    allergens: list | None
     replaced_from: str | None
+    buy: float | None
+    buy_unit: str | None
+    unit_price: float | None
 
 
 class Dish(TypedDict):
+    """Блюдо; cost None, пока нет цен; day и meal ставит планировщик."""
     recipe_id: str
     title: str
     source_url: str | None
     source_note: str | None
     servings: int
-    cost: int | None       # None, пока ни у одного ингредиента нет цены
+    cost: int | None
     calories_per_serving: int
     minutes: int
     allergen_check: AllergenCheck
-    ingredients: list      # список Ingredient
+    ingredients: list
     steps: list
-    day: int | None        # номер дня меню
-    meal: str | None       # приём пищи
+    day: int | None
+    meal: str | None
 
 
 class Menu(TypedDict):
     """«Меню» (Планировщик → Закупщик → Проверка)."""
-    dishes: list           # список Dish с заполненными day и meal
-    rationale: str         # почему выбрано именно это меню (для ответа пользователю)
+    dishes: list
+    rationale: str
 
 
 class CartItem(TypedDict):
+    """Позиция корзины; amount — количество для показа («30 г + 2 ст.л.»)."""
     name: str
     unit: str
     qty: float
+    amount: str
     price: int | None
     xml_id: str | None
     allergens: list | None
+    buy: float | None
+    buy_unit: str | None
 
 
 class Cart(TypedDict):
-    items: list            # список CartItem
-    total: int | None      # None, если нет ни одной цены
-    unknown: list          # продукты с неизвестным составом
-    removed: list          # продукты, убранные пользователем
-    link: str | None       # ссылка на корзину во ВкусВилле
+    """Корзина; total None без цен; unknown — состав неизвестен; removed — убрано пользователем."""
+    items: list
+    total: int | None
+    unknown: list
+    removed: list
+    link: str | None
 
-
-# ---------- вердикты агентов ----------
 
 class JudgeVerdict(TypedDict):
+    """reason — что сказать пользователю, если passed=False."""
     passed: bool
-    reason: str            # что сказать пользователю, если passed=False
+    reason: str
 
 
 class CheckVerdict(TypedDict):
-    status: str            # ok | menu_problem | cart_problem
-    comment: str           # что не так: уходит Планировщику (menu_problem) или Закупщику (cart_problem)
+    """status: ok | menu_problem | cart_problem; recipes — recipe_id проблемных блюд."""
+    status: str
+    comment: str
+    recipes: list
 
 
-# ---------- вход и выход ИИ-части ----------
+class CanvasChange(TypedDict):
+    """Предлагаемое изменение холста."""
+    index: int | None
+    after: Dish | None
+
 
 class ChatState(TypedDict):
     """Состояние чата, которое сайт передаёт в cook.api.run_turn."""
     profile: dict
-    dishes: list           # блюда, уже лежащие на холсте
-    memory: dict           # память пользователя: {ключ: значение}
+    dishes: list
+    memory: dict
+    history: list
 
 
 class TurnResult(TypedDict):
+    """dishes — только новые; changes и memory_suggestion применяются после согласия."""
     reply: str
-    dishes: list           # только новые блюда для холста
+    dishes: list
     profile: Profile
-    edit_all: str | None   # инструкция для всех блюд на холсте (после смены профиля)
-    memory_suggestion: dict | None  # {'key', 'value'}: запись в память, только после согласия
+    changes: list
+    memory_suggestion: dict | None
+
+
+def _object(properties: dict) -> dict:
+    """Объект, все поля которого обязательны."""
+    return {'type': 'object', 'properties': properties,
+            'required': list(properties), 'additionalProperties': False}
+
+
+def _field(kind, description: str, **extra) -> dict:
+    """Поле схемы с описанием."""
+    return {'type': kind, 'description': description, **extra}
+
+
+def _list(items: dict, description: str) -> dict:
+    """Массив с описанием."""
+    return _field('array', description, items=items)
+
+
+_CODES = ', '.join(f'{code} = {label}' for code, label in ALLERGENS.items())
+_CODE = {'type': 'string', 'enum': list(ALLERGENS)}
+
+_EDIT = _object({
+    'action': _field('string', 'adjust — то же блюдо с другим числом порций или без аллергена; replace — '
+                     'другое блюдо вместо прежнего; delete — убрать блюдо; add — новые блюда или дни',
+                     enum=['adjust', 'replace', 'delete', 'add']),
+    'targets': _list({'type': 'integer'}, 'Номера n блюд из canvas; для add пустой массив'),
+    'new_days': _field('integer', 'Для add: сколько новых дней добавить; 0 — блюдо в уже имеющийся день'),
+    'day': _field(['integer', 'null'], 'Для add с new_days=0: номер дня'),
+    'meals': _list({'type': 'string', 'enum': list(MEALS)},
+                   'Для add: названные приёмы пищи; пустой массив — не названы'),
+    'people': _field(['integer', 'null'], 'Новое число порций именно для этих блюд; null — не менять'),
+    'exclude': _list(_CODE, 'Аллергены, которые нужно убрать из этих блюд'),
+    'wish': _field('string', 'Для replace и add — каким должно быть блюдо: «борщ», «рыбное», «без лука»; '
+                   'пустая строка — любое другое'),
+})
+
+PROFILE_SCHEMA = _object({
+    'people': _field(['integer', 'null'], f'Число едоков от 1 до {MAX_PEOPLE}; «на двоих» = 2, «мне» = 1, '
+                     '«я с женой и ребёнком» = 3. null — пользователь нигде этого не говорил'),
+    'days': _field(['integer', 'null'], f'На сколько дней меню, от 1 до {MAX_DAYS}; «на неделю» = 7, '
+                   '«на выходные» = 2, «ужин на сегодня» = 1. null — не говорил'),
+    'meals_count': _field('integer', 'Сколько приёмов пищи в день назвал пользователь в реплике или истории: '
+                          '1–4; 0 — количество не называл'),
+    'meals': _list({'type': 'string', 'enum': list(MEALS)},
+                   'Приёмы пищи, которые нужны. Если названо только их количество, выбери сам: 1 — ужин, '
+                   '2 — обед и ужин, 3 — завтрак, обед и ужин, 4 — все четыре вместе с перекусом. '
+                   'Пустой массив, если пользователь о них не говорил'),
+    'budget': _field(['integer', 'null'], 'Бюджет в рублях на всё меню; 0 — пользователь сказал, что '
+                     'ограничений нет или сумма не важна (строго 0, а не большое число); null — о бюджете не говорил'),
+    'budget_unlimited': _field('boolean', 'true — в реплике, истории или профиле пользователь сказал, что '
+                               'бюджет не ограничен или сумма не важна («без ограничений по бюджету») и после '
+                               'этого не называл сумму'),
+    'banned': _field(['array', 'null'], f'Коды всех известных аллергенов и непереносимостей ({_CODES}). '
+                     'Пустой массив — пользователь сказал, что аллергий нет; null — об этом не было речи '
+                     'ни в реплике, ни в профиле, ни в памяти, ни в истории', items=_CODE),
+    'removed_banned': _list(_CODE, 'Коды из прежнего профиля или памяти, которые пользователь в этой '
+                            'реплике явно отменил'),
+    'preferences': _list({'type': 'string'}, 'Полный актуальный список пожеланий: кухня, «без свинины», '
+                         '«быстро», аллергии вне списка кодов в виде «аллергия: клубника»'),
+    'memory': _field(['object', 'null'], 'Новый долговременный факт из этой реплики (не аллергии из списка '
+                     'кодов), полезный в других чатах, с учётом уже сохранённого; иначе null. Число едоков, дней и '
+                     'бюджет этого меню — не факты для памяти',
+                     properties={'key': _field('string', 'Раздел памяти', enum=['предпочтения', 'семья']),
+                                 'value': _field('string', 'Итоговый текст записи на русском')},
+                     required=['key', 'value'], additionalProperties=False),
+    'make_menu': _field('boolean', 'true — пользователь просит составить меню (в том числе «создай», '
+                        '«сгенерируй», «давай») или отвечает на вопрос, нужный для уже запрошенного меню; '
+                        'false — приветствие, посторонний вопрос или изменение холста (тогда заполни edits)'),
+    'edits': _list(_EDIT, 'Изменения блюд на непустом canvas, о которых просит реплика; иначе пустой массив'),
+})
+
+PLAN_SCHEMA = _object({
+    'slots': _list(_object({
+        'day': _field('integer', 'Номер дня из списка свободных мест'),
+        'meal': _field('string', 'Приём пищи из списка свободных мест', enum=list(MEALS)),
+        'recipe_id': _field('string', 'id рецепта из списка кандидатов, без повторов'),
+    }), 'Заполненные места меню; место без подходящего рецепта не включай'),
+    'rationale': _field('string', 'Почему выбраны эти блюда: бюджет, ограничения, пожелания; '
+                        'и почему что-то не заполнено. Только по данным кандидатов'),
+})
+
+QUERIES_SCHEMA = _object({
+    'queries': _list(_object({
+        'name': _field('string', 'Название ингредиента из входных данных без изменений'),
+        'query': _field('string', 'Другой, более простой поисковый запрос товара в магазине'),
+    }), 'По одному запросу на каждый ненайденный ингредиент'),
+})
+
+PICK_SCHEMA = _object({
+    'picks': _list(_object({
+        'n': _field('integer', 'Номер ингредиента из входных данных'),
+        'product_id': _field(['integer', 'null'], 'id товара из кандидатов этого ингредиента; null, если '
+                             'подходящего сырого продукта нет или в нём запрещённый аллерген'),
+        'grams': _field('number', 'Сколько весит всё нужное количество ингредиента (qty в unit) в граммах: '
+                        'например, 2 яйца ≈ 110, 3 зубчика чеснока ≈ 15'),
+    }), 'Ровно по одной записи на каждый ингредиент'),
+})
