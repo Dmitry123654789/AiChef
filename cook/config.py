@@ -18,7 +18,10 @@ def _env(name: str, default: str | None = None) -> str | None:
     return os.getenv(name) or _DOTENV.get(name) or default
 
 
+# Рецепты: один *.md на рецепт (формат — data/recipes/karbonara.md, разбор — cook/recipes.py)
 RECIPES_DIR = Path(ROOT / 'data' / 'recipes')
+# Советы (формат — data/advices/desserts_baking.md)
+ADVICES_DIR = Path(ROOT / 'data' / 'advices')
 
 VKUSVILL_MCP_URL = _env('VKUSVILL_MCP_URL', 'https://mcp.vkusvill.ru/mcp')
 VKUSVILL_ENABLED = _env(
@@ -53,6 +56,7 @@ HISTORY_LIMIT = 10
 DOC_EMBEDDING_MODEL = f"emb://{YANDEX_FOLDER_ID or ''}/text-embeddings-v2-doc/latest"
 QUERY_EMBEDDING_MODEL = f"emb://{YANDEX_FOLDER_ID or ''}/text-embeddings-v2-query/latest"
 EMBEDDING_DIM = 256
+
 VKUSVILL_CONCURRENCY = 4
 VKUSVILL_RATE_LIMIT = 55
 VKUSVILL_RATE_WINDOW = 60
@@ -60,6 +64,12 @@ VKUSVILL_READ_TIMEOUT = 90
 VKUSVILL_RETRY_DELAYS = (5, 15, 40)
 INDEX_PATH = ROOT / "data" / "index" / "index.json"
 PICKS_PATH = ROOT / "data" / "index" / "picks.json"
+
+
+INDEX_DIR = ROOT / "data" / "index"
+RECIPES_INDEX_PATH = INDEX_DIR / "recipes.json"
+ADVICES_INDEX_PATH  = INDEX_DIR / "advices.json"
+
 
 ALLERGENS: dict[str, str] = {
     'gluten': 'глютен', 'milk': 'молоко', 'eggs': 'яйца',

@@ -1,26 +1,30 @@
 """RAG по рецептам: индекс и поиск с источником и разделом."""
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import math
-import os
 
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from functools import lru_cache
-from pathlib import Path
 
 
 from cook.config import (
     DOC_EMBEDDING_MODEL,
     EMBEDDING_DIM,
-    INDEX_PATH,
-    QUERY_EMBEDDING_MODEL,
+    RECIPES_INDEX_PATH,
     RECIPES_DIR,
 )
-from cook.llm import build_client
+from cook.rag_common import (
+    get_embedder, 
+    text_hash, 
+    YandexEmbedder, 
+    atomic_write, 
+    load_previous_index,
+    DEFAULT_MIN_SCORE,
+    RELATIVE_CUTOFF,
+)
 from cook.recipes import load_recipes
 from cook.schemas import RecipeHit
 
@@ -185,9 +189,12 @@ def _atomic_write(path: Path, payload: dict) -> None:
     os.replace(tmp, path)
 
 
+def _chunk_hash(chunk: Chunk) -> str:
+    return text_hash(chunk.text)
+
+
 def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) -> dict:
-    """Строит индекс, пересчитывая только изменённые чанки."""
-    embedder = embedder or _get_embedder()
+    embedder = embedder or get_embedder()
 
     recipes = load_recipes()
     if not recipes:
@@ -215,7 +222,9 @@ def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) 
     if not all_chunks:
         raise RuntimeError("Индекс пуст: нет ни одного чанка")
 
-    prev = _load_previous_index()
+    # 2. Кэш эмбеддингов по хэшу из предыдущего индекса
+    prev = load_previous_index(RECIPES_INDEX_PATH)
+
     cache: dict[str, list[float]] = {}
     if prev and not force:
         if (
@@ -230,7 +239,7 @@ def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) 
         else:
             for old in prev.get("chunks", []):
                 try:
-                    cache[_text_hash(old["text"])] = old["embedding"]
+                    cache[text_hash(old["text"])] = old["embedding"]
                 except (KeyError, TypeError):
                      continue
 
@@ -263,7 +272,7 @@ def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) 
         "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "chunks": chunks_out,
     }
-    _atomic_write(INDEX_PATH, payload)
+    atomic_write(RECIPES_INDEX_PATH, payload)
     _load_index.cache_clear()  # сбросить кэш, если build_index вызван в том же процессе
 
     summary = {
@@ -278,13 +287,12 @@ def build_index(force: bool = False, *, embedder: YandexEmbedder | None = None) 
 
 @lru_cache(maxsize=1)
 def _load_index() -> dict:
-    """Индекс с диска (кэшируется в процессе)."""
-    if not INDEX_PATH.exists():
+    if not RECIPES_INDEX_PATH.exists():
         raise RuntimeError(
-            f"Индекс не найден: {INDEX_PATH}. "
+            f"Индекс не найден: {RECIPES_INDEX_PATH}. "
             f"Запустите: python -m cook.rag build-index"
         )
-    return json.loads(INDEX_PATH.read_text(encoding="utf-8"))
+    return json.loads(RECIPES_INDEX_PATH.read_text(encoding="utf-8"))
 
 
 def search_recipe(
@@ -299,14 +307,20 @@ def search_recipe(
     """Рецепты, близкие к запросу, без неустранимых запрещённых аллергенов."""
     if not query or not query.strip():
         return []
-
-    embedder = embedder or _get_embedder()
+    
+    embedder = embedder or get_embedder()
 
     banned_set = set(banned or ())
     index = _load_index()
     chunks = index.get("chunks", [])
     if not chunks:
         return []
+
+    steps_by_doc: dict[str, str] = {
+        c["doc_id"]: c["text"]
+        for c in chunks
+        if c.get("section") == "Рецепт"
+    }
 
     query_vec = embedder.embed_query(query)
     q_norm = math.sqrt(sum(x * x for x in query_vec))
@@ -343,11 +357,19 @@ def search_recipe(
         if rid in seen_recipes:
             continue
         seen_recipes.add(rid)
+
+        text = c["text"]
+        if c["section"] == "Ингредиенты":
+            steps = steps_by_doc.get(rid)
+            if steps:
+                text = f"{text}\n\n{steps}"
+
         hits.append(RecipeHit(
             recipe_id=rid,
             title=c["title"],
             source_url=c.get("source_url"),
             section=c["section"],
+            text=text,
             score=round(float(score), 4),
         ))
         if len(hits) >= limit:
