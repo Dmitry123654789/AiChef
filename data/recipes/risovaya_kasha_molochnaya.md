@@ -10,13 +10,13 @@ tags: ["завтрак", "детское"]
 photo_url: https://www.russianfood.com/dycontent/images_upl/485/big_484481.jpg
 ingredients:
 - name: Рис
-  qty: 1
-  unit: стакан
+  qty: 200
+  unit: г
   kcal: 610
   allergens: []
 - name: Молоко
-  qty: 1
-  unit: л
+  qty: 1000
+  unit: мл
   kcal: 600
   allergens: ["milk"]
   substitutes:
@@ -24,8 +24,8 @@ ingredients:
     kcal: 600
     allergens: []
 - name: Масло сливочное
-  qty: 3
-  unit: ст. ложки
+  qty: 45
+  unit: г
   kcal: 300
   allergens: ["milk"]
   substitutes:
@@ -33,13 +33,13 @@ ingredients:
     kcal: 300
     allergens: []
 - name: Сахар
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: г
   kcal: 50
   allergens: []
 - name: Соль
   qty: 1
-  unit: щепотка
+  unit: г
   kcal: 0
   allergens: []
 ---

@@ -27,18 +27,18 @@ ingredients:
   kcal: 225
   allergens: []
 - name: Соль
-  qty: 0.5
-  unit: ч. ложки
+  qty: 2.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Перец чёрный молотый
-  qty: 0.25
-  unit: ч. ложки
+  qty: 1.25
+  unit: г
   kcal: 0
   allergens: []
 - name: Базилик свежий
-  qty: 1
-  unit: веточка
+  qty: 2
+  unit: г
   kcal: 0
   allergens: []
 - name: Баклажаны
@@ -67,13 +67,13 @@ ingredients:
   kcal: 36
   allergens: []
 - name: Чеснок
-  qty: 2
-  unit: зубчика
+  qty: 10
+  unit: г
   kcal: 8
   allergens: []
 - name: Перец красный острый хлопьями
   qty: 1
-  unit: щепотка
+  unit: г
   kcal: 0
   allergens: []
 - name: Масло растительное (оливковое)

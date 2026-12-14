@@ -43,18 +43,18 @@ ingredients:
   kcal: 360
   allergens: []
 - name: Чеснок сушёный
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 5
   allergens: []
 - name: Соль
-  qty: 0.9
-  unit: ч. ложки
+  qty: 4.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Перец черный молотый
-  qty: 0.4
-  unit: ч. ложка
+  qty: 2
+  unit: г
   kcal: 0
   allergens: []
 ---

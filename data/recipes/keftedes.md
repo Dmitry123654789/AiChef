@@ -53,13 +53,13 @@ ingredients:
     kcal: 2
     allergens: []
   - name: "Мята сушеная"
-    qty: 0.5
-    unit: "ч.л."
+    qty: 2.5
+    unit: г
     kcal: 1
     allergens: []
   - name: "Корица молотая"
-    qty: 0.5
-    unit: "ч.л."
+    qty: 2.5
+    unit: г
     kcal: 3
     allergens: []
   - name: "Соус дзадзика"
@@ -68,8 +68,8 @@ ingredients:
     kcal: 150
     allergens: null
   - name: "Масло растительное рафинированное"
-    qty: 5
-    unit: "ст.л."
+    qty: 75
+    unit: мл
     kcal: 660
     allergens: []
 ---

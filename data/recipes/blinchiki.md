@@ -33,8 +33,8 @@ ingredients:
     kcal: 140
     allergens: ["eggs"]
   - name: "Сахар"
-    qty: 0.5
-    unit: "ч. л."
+    qty: 2.5
+    unit: г
     kcal: 8
     allergens: []
   - name: "Соль"
@@ -43,8 +43,8 @@ ingredients:
     kcal: 0
     allergens: []
   - name: "Масло растительное"
-    qty: 3
-    unit: "ст. л."
+    qty: 45
+    unit: мл
     kcal: 360
     allergens: []
 ---

@@ -10,13 +10,13 @@ tags: ["второе блюдо", "ужин"]
 photo_url: https://www.russianfood.com/dycontent/images_upl/20/big_19055.jpg
 ingredients:
 - name: Свинина
-  qty: 0.5
-  unit: кг
+  qty: 500
+  unit: г
   kcal: 1300
   allergens: []
 - name: Картофель
-  qty: 1
-  unit: кг
+  qty: 1000
+  unit: г
   kcal: 770
   allergens: []
 - name: Кабачок
@@ -50,13 +50,13 @@ ingredients:
   kcal: 96
   allergens: []
 - name: Чеснок
-  qty: 5
-  unit: зубков
+  qty: 25
+  unit: г
   kcal: 20
   allergens: []
 - name: Томатная паста
-  qty: 5
-  unit: ст. л.
+  qty: 75
+  unit: мл
   kcal: 100
   allergens: null
 ---

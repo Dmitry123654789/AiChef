@@ -25,13 +25,13 @@ ingredients:
   kcal: 24
   allergens: []
 - name: Масло оливковое
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: мл
   kcal: 130
   allergens: []
 - name: Сок лимона
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: мл
   kcal: 4
   allergens: []
 ---

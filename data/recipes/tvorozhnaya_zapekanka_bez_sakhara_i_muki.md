@@ -35,12 +35,12 @@ ingredients:
   allergens: []
 - name: Соль
   qty: 1
-  unit: щепотка
+  unit: г
   kcal: 0
   allergens: []
 - name: Ванилин
   qty: 1
-  unit: щепотка
+  unit: г
   kcal: 0
   allergens: []
 - name: Масло сливочное
@@ -54,8 +54,8 @@ ingredients:
     kcal: 144
     allergens: []
 - name: Крупа манная
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: г
   kcal: 34
   allergens:
   - gluten
@@ -64,8 +64,8 @@ ingredients:
     kcal: 34
     allergens: []
 - name: Мята свежая
-  qty: 1
-  unit: веточка
+  qty: 2
+  unit: г
   kcal: 0
   allergens: []
 ---

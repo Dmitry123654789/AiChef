@@ -20,38 +20,38 @@ ingredients:
   kcal: 128
   allergens: []
 - name: Рис
-  qty: 0.5
-  unit: стакана
+  qty: 100
+  unit: г
   kcal: 340
   allergens: []
 - name: Томатная паста
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: мл
   kcal: 16
   allergens: null
 - name: Аджика
-  qty: 3
-  unit: ст. ложки
+  qty: 45
+  unit: мл
   kcal: 30
   allergens: null
 - name: Чеснок
-  qty: 3
-  unit: зубчика
+  qty: 15
+  unit: г
   kcal: 12
   allergens: []
 - name: Лавровый лист
-  qty: 2
-  unit: шт.
+  qty: 0.4
+  unit: г
   kcal: 0
   allergens: []
 - name: Перец чёрный горошком
-  qty: 5
-  unit: шт.
+  qty: 0.25
+  unit: г
   kcal: 0
   allergens: []
 - name: Масло растительное
-  qty: 3
-  unit: ст. ложки
+  qty: 45
+  unit: мл
   kcal: 405
   allergens: []
 ---

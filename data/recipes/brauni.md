@@ -44,18 +44,18 @@ ingredients:
     kcal: 534
     allergens: []
 - name: Соль
-  qty: 0.5
-  unit: ч. л.
+  qty: 2.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Ванильный сахар
-  qty: 1.5
-  unit: ч. л.
+  qty: 7.5
+  unit: г
   kcal: 24
   allergens: []
 - name: Какао-порошка
-  qty: 150
-  unit: мл (100 г)
+  qty: 100
+  unit: г
   kcal: 228
   allergens: []
 ---

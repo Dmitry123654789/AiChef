@@ -24,13 +24,13 @@ ingredients:
   kcal: 60
   allergens: ["nuts"]
 - name: Мак
-  qty: 2
-  unit: ч.л.
+  qty: 10
+  unit: г
   kcal: 50
   allergens: []
 - name: Семена льна
-  qty: 2
-  unit: ч.л.
+  qty: 10
+  unit: г
   kcal: 50
   allergens: []
 - name: Банан
@@ -39,8 +39,8 @@ ingredients:
   kcal: 210
   allergens: []
 - name: Мёд жидкий
-  qty: 4
-  unit: ст.л.
+  qty: 60
+  unit: мл
   kcal: 240
   allergens: []
 ---

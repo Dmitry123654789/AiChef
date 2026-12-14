@@ -25,13 +25,13 @@ ingredients:
   kcal: 40
   allergens: []
 - name: Чеснок
-  qty: 2
-  unit: зубчика
+  qty: 10
+  unit: г
   kcal: 16
   allergens: []
 - name: Масло оливковое
-  qty: 2
-  unit: ст. л.
+  qty: 30
+  unit: мл
   kcal: 260
   allergens: []
 - name: Цуккини
@@ -55,8 +55,8 @@ ingredients:
   kcal: 80
   allergens: []
 - name: Масло оливковое
-  qty: 2
-  unit: ст. л.
+  qty: 30
+  unit: мл
   kcal: 260
   allergens: []
 ---

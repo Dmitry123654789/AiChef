@@ -47,8 +47,8 @@ ingredients:
   kcal: 600
   allergens: []
 - name: Коньяк или вино Марсала
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: мл
   kcal: 35
   allergens: []
 - name: Желтки
@@ -58,8 +58,8 @@ ingredients:
   allergens:
   - eggs
 - name: Какао порошок
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: г
   kcal: 12
   allergens: []
 ---

@@ -24,18 +24,18 @@ ingredients:
   kcal: 70
   allergens: ["eggs"]
 - name: Сахар
-  qty: 1.5
-  unit: ст. ложки
+  qty: 22.5
+  unit: г
   kcal: 75
   allergens: []
 - name: Соль
   qty: 1
-  unit: щепотка
+  unit: г
   kcal: 0
   allergens: []
 - name: Ванильный сахар
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 20
   allergens: []
 - name: Мука

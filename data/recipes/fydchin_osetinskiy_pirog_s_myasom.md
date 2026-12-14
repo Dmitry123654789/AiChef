@@ -29,8 +29,8 @@ ingredients:
   allergens:
   - eggs
 - name: Молоко
-  qty: 1
-  unit: стакан
+  qty: 200
+  unit: мл
   kcal: 120
   allergens:
   - milk
@@ -49,8 +49,8 @@ ingredients:
   kcal: 32
   allergens: []
 - name: Чеснок
-  qty: 1
-  unit: головка
+  qty: 40
+  unit: г
   kcal: 60
   allergens: []
 - name: Бульон
@@ -64,18 +64,18 @@ ingredients:
   kcal: 140
   allergens: []
 - name: Сода
-  qty: 0.5
-  unit: ч. ложки
+  qty: 2.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Соль
-  qty: 0.5
-  unit: ч. ложки
+  qty: 2.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Перец черный молотый
-  qty: 0.5
-  unit: ч. ложки
+  qty: 2.5
+  unit: г
   kcal: 0
   allergens: []
 ---

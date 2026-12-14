@@ -61,13 +61,13 @@ ingredients:
   kcal: 880
   allergens: []
 - name: чеснок
-  qty: 2
-  unit: "зубчик"
+  qty: 10
+  unit: г
   kcal: 8
   allergens: []
 - name: горчица
-  qty: 1
-  unit: 'ч. л.'
+  qty: 5
+  unit: г
   kcal: 5
   allergens:
   - mustard

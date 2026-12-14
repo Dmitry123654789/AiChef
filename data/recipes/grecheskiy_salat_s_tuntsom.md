@@ -44,13 +44,13 @@ ingredients:
   kcal: 12
   allergens: []
 - name: Листья салата
-  qty: 1
-  unit: пучок
+  qty: 30
+  unit: г
   kcal: 8
   allergens: []
 - name: Масло оливковое
-  qty: 3
-  unit: ст. ложки
+  qty: 45
+  unit: мл
   kcal: 390
   allergens: []
 - name: Лимон
@@ -59,13 +59,13 @@ ingredients:
   kcal: 18
   allergens: []
 - name: Смесь сушеных трав
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 0
   allergens: []
 - name: Тмин молотый
   qty: 1
-  unit: щепотка
+  unit: г
   kcal: 0
   allergens: []
 ---

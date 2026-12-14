@@ -30,23 +30,23 @@ ingredients:
   kcal: 15
   allergens: []
 - name: Мёд
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: мл
   kcal: 60
   allergens: []
 - name: Корица
-  qty: 1
-  unit: палочка
+  qty: 2
+  unit: г
   kcal: 2
   allergens: []
 - name: Гвоздика
   qty: 2
-  unit: шт.
+  unit: г
   kcal: 0
   allergens: []
 - name: Бадьян
   qty: 2
-  unit: шт.
+  unit: г
   kcal: 0
   allergens: []
 - name: Имбирь сушеный

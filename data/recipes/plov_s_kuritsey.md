@@ -10,8 +10,8 @@ tags: ["второе блюдо", "плов", "обед", "ужин"]
 photo_url: https://www.russianfood.com/dycontent/images_upl/334/big_333955.jpg
 ingredients:
 - name: Филе куриное
-  qty: 1
-  unit: кг
+  qty: 1000
+  unit: г
   kcal: 1100
   allergens: []
 - name: Рис
@@ -30,8 +30,8 @@ ingredients:
   kcal: 105
   allergens: []
 - name: Чеснок
-  qty: 4
-  unit: головки
+  qty: 160
+  unit: г
   kcal: 240
   allergens: []
 - name: Вода
@@ -40,38 +40,38 @@ ingredients:
   kcal: 0
   allergens: []
 - name: Лавровый лист
-  qty: 4
-  unit: шт.
+  qty: 0.8
+  unit: г
   kcal: 0
   allergens: []
 - name: Перец чили хлопья
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 2
   allergens: []
 - name: Зира
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 2
   allergens: []
 - name: Куркума
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 2
   allergens: []
 - name: Барбарис
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: г
   kcal: 5
   allergens: []
 - name: Соль
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: г
   kcal: 0
   allergens: []
 - name: Перец чёрный молотый
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 2
   allergens: []
 - name: Масло растительное

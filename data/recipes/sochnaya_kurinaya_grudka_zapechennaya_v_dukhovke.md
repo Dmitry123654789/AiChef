@@ -24,38 +24,38 @@ ingredients:
     kcal: 108
     allergens: []
 - name: Масло растительное для жарки
-  qty: 2
-  unit: ст. л.
+  qty: 30
+  unit: мл
   kcal: 260
   allergens: []
 - name: Масло растительное
-  qty: 2
-  unit: ст. л.
+  qty: 30
+  unit: мл
   kcal: 260
   allergens: []
 - name: Соус соевый
-  qty: 2
-  unit: ст. л.
+  qty: 30
+  unit: мл
   kcal: 20
   allergens: ["soy"]
 - name: Соль
-  qty: 0.25
-  unit: ч. л.
+  qty: 1.25
+  unit: г
   kcal: 0
   allergens: []
 - name: Перец черный молотый
-  qty: 0.25
-  unit: ч. л.
+  qty: 1.25
+  unit: г
   kcal: 0
   allergens: []
 - name: Карри
-  qty: 0.33
-  unit: ч. л.
+  qty: 1.65
+  unit: г
   kcal: 0
   allergens: []
 - name: Чеснок сушеный молотый
-  qty: 0.5
-  unit: ч. л.
+  qty: 2.5
+  unit: г
   kcal: 0
   allergens: []
 ---

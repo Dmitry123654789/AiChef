@@ -38,18 +38,18 @@ ingredients:
   kcal: 231
   allergens: []
 - name: Соль
-  qty: 1
-  unit: ст. л.
+  qty: 15
+  unit: г
   kcal: 0
   allergens: []
 - name: Перец черный горошком
-  qty: 10
-  unit: шт.
+  qty: 0.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Перец черный молотый
-  qty: 0.5
-  unit: ч. ложки
+  qty: 2.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Зелень укропа
@@ -63,8 +63,8 @@ ingredients:
   kcal: 0
   allergens: []
 - name: Лавровый лист
-  qty: 2
-  unit: шт.
+  qty: 0.4
+  unit: г
   kcal: 0
   allergens: []
 - name: Водка
@@ -73,8 +73,8 @@ ingredients:
   kcal: 120
   allergens: []
 - name: Вода
-  qty: 2.3
-  unit: л
+  qty: 2300
+  unit: мл
   kcal: 0
   allergens: []
 ---

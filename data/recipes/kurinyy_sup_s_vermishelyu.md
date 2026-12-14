@@ -44,28 +44,28 @@ ingredients:
   kcal: 0
   allergens: []
 - name: Лист лавровый
-  qty: 2
-  unit: шт.
+  qty: 0.4
+  unit: г
   kcal: 0
   allergens: []
 - name: Перец черный молотый
   qty: 2
-  unit: щепотки
+  unit: г
   kcal: 2
   allergens: []
 - name: Соль
   qty: 3
-  unit: щепотки
+  unit: г
   kcal: 0
   allergens: []
 - name: Масло растительное
-  qty: 2
-  unit: ст. л.
+  qty: 30
+  unit: мл
   kcal: 240
   allergens: []
 - name: Вода
-  qty: 2
-  unit: л
+  qty: 2000
+  unit: мл
   kcal: 0
   allergens: []
 ---

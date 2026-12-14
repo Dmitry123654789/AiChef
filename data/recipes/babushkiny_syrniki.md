@@ -24,8 +24,8 @@ ingredients:
   kcal: 70
   allergens: ["eggs"]
 - name: Сметана
-  qty: 2
-  unit: ст. ложки
+  qty: 30
+  unit: мл
   kcal: 100
   allergens: ["milk"]
   substitutes:
@@ -42,24 +42,14 @@ ingredients:
       kcal: 440
       allergens: []
 - name: Разрыхлитель
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 5
   allergens: []
 - name: Сахар
-  qty: 2
-  unit: ст. ложки
+  qty: 30
+  unit: г
   kcal: 100
-  allergens: []
-- name: Соль
-  qty: 1
-  unit: щепотка
-  kcal: 0
-  allergens: []
-- name: Масло растительное
-  qty: 0
-  unit: по вкусу
-  kcal: 0
   allergens: []
 ---
 

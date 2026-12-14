@@ -15,8 +15,8 @@ tags: ["выпечка", "завтрак"]
 photo_url: https://www.russianfood.com/dycontent/images_upl/88/big_87923.jpg
 ingredients:
 - name: Молоко
-  qty: 0.5
-  unit: стакана
+  qty: 100
+  unit: мл
   kcal: 60
   allergens:
   - milk
@@ -73,8 +73,8 @@ ingredients:
   kcal: 20
   allergens: []
 - name: Вода
-  qty: 2
-  unit: ст. ложки
+  qty: 30
+  unit: мл
   kcal: 0
   allergens: []
 ---

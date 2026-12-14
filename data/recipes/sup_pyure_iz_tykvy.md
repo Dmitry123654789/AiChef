@@ -16,8 +16,8 @@ ingredients:
   kcal: 0
   allergens: []
 - name: Морковь
-  qty: 2
-  unit: шт. (200 г)
+  qty: 200
+  unit: г
   kcal: 0
   allergens: []
 - name: Лук репчатый (крупный)
@@ -31,14 +31,14 @@ ingredients:
   kcal: 0
   allergens: []
 - name: Сельдерей черешковый
-  qty: 1
-  unit: стебель
+  qty: 50
+  unit: г
   kcal: 0
   allergens:
   - celery
 - name: Соль
-  qty: 1
-  unit: ч.л.
+  qty: 5
+  unit: г
   kcal: 0
   allergens: []
 ---

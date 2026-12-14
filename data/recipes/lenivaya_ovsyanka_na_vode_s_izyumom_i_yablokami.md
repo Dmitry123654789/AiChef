@@ -31,8 +31,8 @@ ingredients:
   kcal: 120
   allergens: []
 - name: Корица молотая
-  qty: 0.25
-  unit: ч. ложки
+  qty: 1.25
+  unit: г
   kcal: 0
   allergens: []
 - name: Вода

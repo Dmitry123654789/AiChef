@@ -10,8 +10,8 @@ tags: ["второе блюдо", "новый год", "холодные зак�
 photo_url: https://www.russianfood.com/dycontent/images_upl/30/big_29008.jpg
 ingredients:
 - name: Ножки свиные
-  qty: 1
-  unit: кг
+  qty: 2000
+  unit: г
   kcal: 2000
   allergens: []
 - name: Морковь
@@ -31,17 +31,17 @@ ingredients:
   allergens: []
 - name: Перец черный горошком
   qty: 7
-  unit: шт.
+  unit: г
   kcal: 0
   allergens: []
 - name: Лавровый лист
   qty: 3
-  unit: шт.
+  unit: г
   kcal: 0
   allergens: []
 - name: Соль
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 0
   allergens: []
 ---

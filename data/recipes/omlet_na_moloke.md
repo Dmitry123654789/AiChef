@@ -26,8 +26,8 @@ ingredients:
       kcal: 60
       allergens: []
 - name: Соль
-  qty: 0.25
-  unit: ч. ложки
+  qty: 1.25
+  unit: г
   kcal: 0
   allergens: []
 - name: Масло растительное

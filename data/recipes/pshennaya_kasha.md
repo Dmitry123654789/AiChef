@@ -11,18 +11,18 @@ tags: ["завтрак", "каша"]
 photo_url: https://www.russianfood.com/dycontent/images_upl/26/big_25173.jpg
 ingredients:
 - name: Пшено
-  qty: 1
-  unit: стакан
+  qty: 200
+  unit: г
   kcal: 680
   allergens: []
 - name: Вода
-  qty: 2.5
-  unit: стакана
+  qty: 500
+  unit: мл
   kcal: 0
   allergens: []
 - name: Молоко
-  qty: 3
-  unit: стакана
+  qty: 600
+  unit: мл
   kcal: 360
   allergens:
   - milk
@@ -31,8 +31,8 @@ ingredients:
     kcal: 360
     allergens: []
 - name: Масло сливочное
-  qty: 3
-  unit: ст. ложки
+  qty: 45
+  unit: г
   kcal: 430
   allergens:
   - milk
@@ -41,13 +41,13 @@ ingredients:
     kcal: 430
     allergens: []
 - name: Соль
-  qty: 0.5
-  unit: ч. ложки
+  qty: 2.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Сахар
-  qty: 3
-  unit: ст. ложки
+  qty: 45
+  unit: г
   kcal: 144
   allergens: []
 ---

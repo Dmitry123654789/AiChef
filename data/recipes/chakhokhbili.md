@@ -25,8 +25,8 @@ ingredients:
   kcal: 80
   allergens: []
 - name: Томатная паста
-  qty: 2
-  unit: ст. ложки
+  qty: 30
+  unit: мл
   kcal: 32
   allergens: null
 - name: Перец болгарский
@@ -35,18 +35,18 @@ ingredients:
   kcal: 54
   allergens: []
 - name: Соус сацебели
-  qty: 2
-  unit: ст. ложки
+  qty: 30
+  unit: мл
   kcal: 20
   allergens: null
 - name: Чеснок
-  qty: 3
-  unit: зубчика
+  qty: 15
+  unit: г
   kcal: 12
   allergens: []
 - name: Хмели-сунели
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 0
   allergens: []
 ---

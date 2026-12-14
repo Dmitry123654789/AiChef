@@ -24,8 +24,8 @@ ingredients:
     kcal: 105
     allergens: []
 - name: Масло растительное
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: мл
   kcal: 130
   allergens: []
 - name: Сыр твёрдый
@@ -38,8 +38,8 @@ ingredients:
     kcal: 108
     allergens: []
 - name: Соль
-  qty: 0.3
-  unit: ч. ложки
+  qty: 1.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Помидор
@@ -48,8 +48,8 @@ ingredients:
   kcal: 20
   allergens: []
 - name: Базилик свежий
-  qty: 2
-  unit: веточки
+  qty: 4
+  unit: г
   kcal: 4
   allergens: []
 ---

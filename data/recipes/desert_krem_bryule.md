@@ -12,8 +12,8 @@ tags: ["десерт"]
 photo_url: https://www.russianfood.com/dycontent/images_upl/6/big_5408.jpg
 ingredients:
 - name: Молоко
-  qty: 1.5
-  unit: стакана
+  qty: 300
+  unit: мл
   kcal: 180
   allergens:
   - milk
@@ -22,8 +22,8 @@ ingredients:
     kcal: 180
     allergens: []
 - name: Сливки
-  qty: 1.5
-  unit: стакана
+  qty: 300
+  unit: мл
   kcal: 600
   allergens:
   - milk
@@ -32,13 +32,13 @@ ingredients:
     kcal: 600
     allergens: []
 - name: Масло или маргарин
-  qty: 4
-  unit: ст. л.
+  qty: 60
+  unit: г
   kcal: 400
   allergens: []
 - name: Коричневый сахар
-  qty: 0.75
-  unit: стакана
+  qty: 150
+  unit: г
   kcal: 700
   allergens: []
 - name: Желтки яичные
@@ -48,8 +48,8 @@ ingredients:
   allergens:
   - eggs
 - name: Ванильный экстракт
-  qty: 0.5
-  unit: ч. ложки
+  qty: 2.5
+  unit: мл
   kcal: 5
   allergens: null
 - name: Клубника

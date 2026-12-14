@@ -30,13 +30,13 @@ ingredients:
   kcal: 528
   allergens: []
 - name: Соль
-  qty: 1.3
-  unit: ч. ложки
+  qty: 6.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Перец черный молотый
-  qty: 0.3
-  unit: ч. ложки
+  qty: 1.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Лук репчатый
@@ -45,18 +45,18 @@ ingredients:
   kcal: 80
   allergens: []
 - name: Чеснок
-  qty: 3
-  unit: зубчика
+  qty: 15
+  unit: г
   kcal: 24
   allergens: []
 - name: Орегано
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 0
   allergens: []
 - name: Корица
-  qty: 0.5
-  unit: ч. ложки
+  qty: 2.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Масло сливочное
@@ -92,13 +92,13 @@ ingredients:
   kcal: 70
   allergens: ["eggs"]
 - name: Мускатный орех
-  qty: 0.3
-  unit: ч. ложки
+  qty: 1.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Соль
-  qty: 0.3
-  unit: ч. ложки
+  qty: 1.5
+  unit: г
   kcal: 0
   allergens: []
 ---

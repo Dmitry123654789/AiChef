@@ -11,8 +11,8 @@ tags: ["суп", "первое блюдо", "рыбное", "обед"]
 photo_url: https://www.russianfood.com/dycontent/images_upl/760/big_759617.jpg
 ingredients:
 - name: Судак
-  qty: 1.5
-  unit: кг
+  qty: 1500
+  unit: г
   kcal: 1280
   allergens:
   - fish
@@ -54,8 +54,8 @@ ingredients:
   kcal: 5
   allergens: []
 - name: Масло растительное рафинированное
-  qty: 2
-  unit: ст. ложки
+  qty: 30
+  unit: мл
   kcal: 270
   allergens: []
 - name: Лимон
@@ -64,38 +64,38 @@ ingredients:
   kcal: 30
   allergens: []
 - name: Соль
-  qty: 0.5
-  unit: ч. ложка
+  qty: 2.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Лавровый лист
-  qty: 3
-  unit: шт.
+  qty: 0.6
+  unit: г
   kcal: 0
   allergens: []
 - name: Перец горошком черный
-  qty: 8
-  unit: шт.
+  qty: 0.4
+  unit: г
   kcal: 0
   allergens: []
 - name: Перец белый молотый
-  qty: 0.33
-  unit: ч. ложка
+  qty: 1.65
+  unit: г
   kcal: 0
   allergens: []
 - name: Укроп свежий
-  qty: 1
-  unit: пучок
+  qty: 30
+  unit: г
   kcal: 0
   allergens: []
 - name: Петрушка свежая
-  qty: 1
-  unit: пучок
+  qty: 30
+  unit: г
   kcal: 0
   allergens: []
 - name: Вода
-  qty: 2.5
-  unit: л
+  qty: 2500
+  unit: мл
   kcal: 0
   allergens: []
 ---

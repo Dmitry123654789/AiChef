@@ -40,13 +40,13 @@ ingredients:
   kcal: 50
   allergens: null
 - name: Растительное масло
-  qty: 3
-  unit: ст. ложки
+  qty: 45
+  unit: мл
   kcal: 405
   allergens: []
 - name: Зелень
-  qty: 0.5
-  unit: пучка
+  qty: 15
+  unit: г
   kcal: 0
   allergens: []
 ---

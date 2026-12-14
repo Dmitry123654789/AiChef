@@ -27,13 +27,13 @@ ingredients:
       kcal: 680
       allergens: []
 - name: Масло подсолнечное
-  qty: 2
-  unit: ст. л.
+  qty: 30
+  unit: мл
   kcal: 240
   allergens: []
 - name: Соль
-  qty: 0.5
-  unit: ч. ложки
+  qty: 2.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Фарш
@@ -67,8 +67,8 @@ ingredients:
   kcal: 40
   allergens: []
 - name: Чеснок
-  qty: 3
-  unit: зубчика
+  qty: 15
+  unit: г
   kcal: 12
   allergens: []
 - name: Молоко
@@ -81,8 +81,8 @@ ingredients:
       kcal: 300
       allergens: []
 - name: Мука
-  qty: 4
-  unit: ст. ложки
+  qty: 60
+  unit: г
   kcal: 140
   allergens: ["gluten"]
   substitutes:
@@ -99,8 +99,8 @@ ingredients:
       kcal: 430
       allergens: []
 - name: Соль
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 0
   allergens: []
 ---

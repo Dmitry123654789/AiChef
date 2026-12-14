@@ -15,8 +15,8 @@ ingredients:
   kcal: 0
   allergens: []
 - name: Дрожжи сухие быстродействующие
-  qty: 1.25
-  unit: ч. ложки
+  qty: 6.25
+  unit: г
   kcal: 15
   allergens: []
 - name: Мука
@@ -29,18 +29,18 @@ ingredients:
     kcal: 680
     allergens: []
 - name: Сахар
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 17
   allergens: []
 - name: Соль
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 0
   allergens: []
 - name: Масло оливковое
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: мл
   kcal: 130
   allergens: []
 - name: Сыр моцарелла
@@ -53,13 +53,13 @@ ingredients:
     kcal: 560
     allergens: []
 - name: Базилик свежий
-  qty: 8
-  unit: листиков
+  qty: 1.6
+  unit: г
   kcal: 2
   allergens: []
 - name: Кетчуп из помидоров
-  qty: 4
-  unit: ст. ложки
+  qty: 60
+  unit: мл
   kcal: 80
   allergens: null
 - name: Помидор

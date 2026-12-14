@@ -34,8 +34,8 @@ ingredients:
   allergens:
   - eggs
 - name: Масло растительное
-  qty: 2
-  unit: ст. ложки
+  qty: 30
+  unit: мл
   kcal: 270
   allergens: []
 - name: Мука
@@ -54,13 +54,13 @@ ingredients:
   kcal: 25
   allergens: null
 - name: Сахар
-  qty: 2
-  unit: ч. ложки
+  qty: 10
+  unit: г
   kcal: 32
   allergens: []
 - name: Соль
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 0
   allergens: []
 - name: Сыр моцарелла (твёрдый)

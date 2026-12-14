@@ -42,13 +42,13 @@ ingredients:
   kcal: 1800
   allergens: null
 - name: Горошек зеленый консервированный
-  qty: 1
-  unit: банка
+  qty: 400
+  unit: г
   kcal: 220
   allergens: []
 - name: Лук зеленый
-  qty: 1
-  unit: пучок
+  qty: 30
+  unit: г
   kcal: 7
   allergens: []
 ---

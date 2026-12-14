@@ -54,8 +54,8 @@ ingredients:
   allergens:
   - eggs
 - name: Масло растительное
-  qty: 1
-  unit: л
+  qty: 1000
+  unit: мл
   kcal: 9000
   allergens: []
 - name: Укроп свежий

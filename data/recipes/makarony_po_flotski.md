@@ -38,13 +38,13 @@ ingredients:
     kcal: 360
     allergens: []
 - name: Масло растительное
-  qty: 3
-  unit: ст. ложки
+  qty: 45
+  unit: мл
   kcal: 390
   allergens: []
 - name: Вода
-  qty: 1.25
-  unit: л
+  qty: 1250
+  unit: мл
   kcal: 0
   allergens: []
 ---

@@ -30,13 +30,13 @@ ingredients:
   kcal: 32
   allergens: []
 - name: Чеснок
-  qty: 2
-  unit: зубчика
+  qty: 10
+  unit: г
   kcal: 16
   allergens: []
 - name: Масло растительное
-  qty: 2
-  unit: ст. ложки
+  qty: 30
+  unit: мл
   kcal: 260
   allergens: []
 ---

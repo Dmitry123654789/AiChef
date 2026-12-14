@@ -40,8 +40,8 @@ ingredients:
   kcal: 40
   allergens: []
 - name: Чеснок
-  qty: 4
-  unit: зубчика
+  qty: 20
+  unit: г
   kcal: 16
   allergens: []
 - name: Масло растительное
@@ -50,13 +50,13 @@ ingredients:
   kcal: 450
   allergens: []
 - name: Паприка молотая
-  qty: 2
-  unit: ч. ложки
+  qty: 10
+  unit: г
   kcal: 5
   allergens: []
 - name: Перец чёрный молотый
-  qty: 0.5
-  unit: ч. ложки
+  qty: 2.5
+  unit: г
   kcal: 0
   allergens: []
 ---

@@ -59,13 +59,13 @@ ingredients:
     kcal: 1700
     allergens: []
 - name: Соль
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 0
   allergens: []
 - name: Перец чёрной молотый
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 0
   allergens: []
 ---

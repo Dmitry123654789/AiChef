@@ -15,18 +15,18 @@ ingredients:
   kcal: 70
   allergens: ["eggs"]
 - name: Вода
-  qty: 2
-  unit: л
+  qty: 2000
+  unit: мл
   kcal: 0
   allergens: []
 - name: Соль
-  qty: 1
-  unit: ч. л.
+  qty: 5
+  unit: г
   kcal: 0
   allergens: []
 - name: Хлеб
   qty: 1
-  unit: ломтик
+  unit: шт.
   kcal: 75
   allergens: ["gluten"]
   substitutes:

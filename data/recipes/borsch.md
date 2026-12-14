@@ -50,23 +50,23 @@ ingredients:
     kcal: 40
     allergens: []
   - name: "Лавровый лист"
-    qty: 1
-    unit: "шт."
+    qty: 0.2
+    unit: г
     kcal: 0
     allergens: []
   - name: "Петрушка"
-    qty: 2
-    unit: "веточки"
+    qty: 4
+    unit: г
     kcal: 2
     allergens: []
   - name: "Укроп"
-    qty: 2
-    unit: "веточки"
+    qty: 4
+    unit: г
     kcal: 2
     allergens: []
   - name: "Растительное масло"
-    qty: 4
-    unit: "ст. л."
+    qty: 60
+    unit: мл
     kcal: 480
     allergens: []
   - name: "Сметана"

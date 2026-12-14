@@ -27,8 +27,8 @@ ingredients:
     kcal: 449
     allergens: []
 - name: Сахар
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: г
   kcal: 100
   allergens: []
 - name: Сыр сливочный
@@ -69,8 +69,8 @@ ingredients:
   kcal: 15
   allergens: []
 - name: Крахмал кукурузный
-  qty: 2
-  unit: ст. ложки
+  qty: 30
+  unit: г
   kcal: 76
   allergens: []
 - name: Сметана (жирностью 20% и выше)
@@ -84,8 +84,8 @@ ingredients:
     kcal: 618
     allergens: []
 - name: Сахар
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: г
   kcal: 100
   allergens: []
 - name: Ванильный сахар

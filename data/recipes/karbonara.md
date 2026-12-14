@@ -24,8 +24,8 @@ ingredients:
     kcal: 1600
     allergens: []
   - name: "Чеснок"
-    qty: 2
-    unit: "зубч."
+    qty: 10
+    unit: г
     kcal: 8
     allergens: []
   - name: "Желтки"
@@ -48,8 +48,8 @@ ingredients:
     kcal: 290
     allergens: ["milk"]
   - name: "Оливковое масло"
-    qty: 2
-    unit: "ст. л."
+    qty: 30
+    unit: мл
     kcal: 240
     allergens: []
 ---

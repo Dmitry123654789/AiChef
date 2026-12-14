@@ -23,8 +23,8 @@ ingredients:
   kcal: 40
   allergens: []
 - name: Мука
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: г
   kcal: 30
   allergens: ["gluten"]
   substitutes:
@@ -46,23 +46,23 @@ ingredients:
   kcal: 10
   allergens: []
 - name: Горчица
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 5
   allergens: ["mustard"]
 - name: Соль
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 0
   allergens: []
 - name: Перец
   qty: 1
-  unit: щепотка
+  unit: г
   kcal: 0
   allergens: []
 - name: Растительное масло
-  qty: 3
-  unit: ст. ложки
+  qty: 45
+  unit: мл
   kcal: 360
   allergens: []
 ---

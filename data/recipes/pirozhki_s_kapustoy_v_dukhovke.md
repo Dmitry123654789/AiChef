@@ -49,13 +49,13 @@ ingredients:
   kcal: 25
   allergens: null
 - name: Сахар
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: г
   kcal: 48
   allergens: []
 - name: Соль
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 0
   allergens: []
 - name: Масло растительное
@@ -91,8 +91,8 @@ ingredients:
   allergens:
   - eggs
 - name: Молоко
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: мл
   kcal: 5
   allergens:
   - milk

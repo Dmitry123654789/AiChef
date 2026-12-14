@@ -27,8 +27,8 @@ ingredients:
   kcal: 3
   allergens: []
 - name: Каффир
-  qty: 5
-  unit: лист
+  qty: 1
+  unit: г
   kcal: 0
   allergens: []
 - name: Соевый соус
@@ -47,8 +47,8 @@ ingredients:
   kcal: 25
   allergens: null
 - name: Мята свежая
-  qty: 2
-  unit: веточки
+  qty: 4
+  unit: г
   kcal: 0
   allergens: []
 - name: Кинза свежая
@@ -67,8 +67,8 @@ ingredients:
   kcal: 0
   allergens: []
 - name: Чеснок
-  qty: 2
-  unit: зубчика
+  qty: 10
+  unit: г
   kcal: 8
   allergens: []
 - name: Имбирь (корень)
@@ -87,13 +87,13 @@ ingredients:
   kcal: 5
   allergens: []
 - name: Сахар
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 16
   allergens: []
 - name: Вода
-  qty: 1.5
-  unit: л
+  qty: 1500
+  unit: мл
   kcal: 0
   allergens: []
 ---

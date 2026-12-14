@@ -34,13 +34,13 @@ ingredients:
   kcal: 70
   allergens: ["eggs"]
 - name: Чеснок
-  qty: 2
-  unit: зубчика
+  qty: 10
+  unit: г
   kcal: 16
   allergens: []
 - name: Орегано сушеный
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 0
   allergens: []
 - name: Масло растительное

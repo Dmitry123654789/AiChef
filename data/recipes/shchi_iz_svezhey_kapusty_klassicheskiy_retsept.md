@@ -36,43 +36,43 @@ ingredients:
   kcal: 64
   allergens: []
 - name: Томатная паста
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: мл
   kcal: 16
   allergens: null
 - name: Масло растительное
-  qty: 2
-  unit: ст. ложки
+  qty: 30
+  unit: мл
   kcal: 270
   allergens: []
 - name: Зелень
-  qty: 0.5
-  unit: пучка
+  qty: 15
+  unit: г
   kcal: 0
   allergens: []
 - name: Лавровый лист
-  qty: 2
-  unit: шт.
+  qty: 0.4
+  unit: г
   kcal: 0
   allergens: []
 - name: Чеснок
-  qty: 4
-  unit: зубчика
+  qty: 20
+  unit: г
   kcal: 16
   allergens: []
 - name: Перец молотый
   qty: 1
-  unit: щепотка
+  unit: г
   kcal: 0
   allergens: []
 - name: Соль
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: г
   kcal: 0
   allergens: []
 - name: Вода
-  qty: 2.5
-  unit: л
+  qty: 2500
+  unit: мл
   kcal: 0
   allergens: []
 - name: Сметана

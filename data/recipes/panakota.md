@@ -44,8 +44,8 @@ ingredients:
     kcal: 200
     allergens: []
   - name: "Лимонная цедра"
-    qty: 2
-    unit: "ч. л."
+    qty: 10
+    unit: г
     kcal: 4
     allergens: []
   - name: "Мята"

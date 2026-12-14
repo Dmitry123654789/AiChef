@@ -41,8 +41,8 @@ ingredients:
   kcal: 87
   allergens: []
 - name: Томатная паста
-  qty: 2
-  unit: ст. ложки
+  qty: 30
+  unit: мл
   kcal: 50
   allergens: null
 - name: Бульонные кубики (если используется вода)
@@ -51,8 +51,8 @@ ingredients:
   kcal: 25
   allergens: null
 - name: Масло растительное
-  qty: 2
-  unit: ст. ложки
+  qty: 30
+  unit: мл
   kcal: 270
   allergens: []
 - name: Лимон (для подачи)
@@ -61,13 +61,13 @@ ingredients:
   kcal: 15
   allergens: []
 - name: Зелень свежая (для подачи)
-  qty: 1
-  unit: небольшой пучок
+  qty: 20
+  unit: г
   kcal: 11
   allergens: []
 - name: Сметана (для подачи)
-  qty: 4
-  unit: ст. ложки
+  qty: 60
+  unit: мл
   kcal: 165
   allergens:
   - milk
@@ -76,13 +76,13 @@ ingredients:
     kcal: 165
     allergens: []
 - name: Соль (по желанию)
-  qty: 0.5
-  unit: ч. ложки (по вкусу)
+  qty: 2.5
+  unit: г
   kcal: 0
   allergens: []
 - name: Вода (или бульон)
-  qty: 1.2
-  unit: л
+  qty: 1200
+  unit: мл
   kcal: 0
   allergens: []
 ---

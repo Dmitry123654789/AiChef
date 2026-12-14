@@ -22,8 +22,8 @@ ingredients:
   kcal: 32
   allergens: []
 - name: Чеснок
-  qty: 1
-  unit: зубчик
+  qty: 5
+  unit: г
   kcal: 4
   allergens: []
 - name: Сметана 20%
@@ -37,8 +37,8 @@ ingredients:
     kcal: 205
     allergens: []
 - name: Кетчуп или томатная паста
-  qty: 3
-  unit: ст. ложки
+  qty: 45
+  unit: мл
   kcal: 60
   allergens: null
 - name: Вода
@@ -47,8 +47,8 @@ ingredients:
   kcal: 0
   allergens: []
 - name: Мука
-  qty: 1
-  unit: ст. ложка
+  qty: 15
+  unit: г
   kcal: 34
   allergens:
   - gluten
@@ -67,13 +67,13 @@ ingredients:
     kcal: 144
     allergens: []
 - name: Лавровый лист
-  qty: 1
-  unit: шт.
+  qty: 0.2
+  unit: г
   kcal: 0
   allergens: []
 - name: Соль
-  qty: 0.5
-  unit: ч. ложки
+  qty: 2.5
+  unit: г
   kcal: 0
   allergens: []
 ---

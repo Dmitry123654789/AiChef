@@ -22,8 +22,8 @@ ingredients:
   kcal: 42
   allergens: []
 - name: Уксус яблочный
-  qty: 0.5
-  unit: ст. ложки
+  qty: 7.5
+  unit: мл
   kcal: 0
   allergens: []
 - name: Соус соевый
@@ -38,13 +38,13 @@ ingredients:
   kcal: 450
   allergens: []
 - name: Чеснок
-  qty: 2
-  unit: зубчика
+  qty: 10
+  unit: г
   kcal: 8
   allergens: []
 - name: Кунжут
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 28
   allergens:
   - sesame

@@ -30,8 +30,8 @@ ingredients:
   kcal: 440
   allergens: []
 - name: Сок лимона
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: мл
   kcal: 2
   allergens: []
 ---

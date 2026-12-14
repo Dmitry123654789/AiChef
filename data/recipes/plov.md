@@ -35,18 +35,18 @@ ingredients:
     kcal: 80
     allergens: []
   - name: "Чеснок"
-    qty: 2
-    unit: "головки"
+    qty: 80
+    unit: г
     kcal: 60
     allergens: []
   - name: "Перец острый"
-    qty: 1
-    unit: "стручок"
+    qty: 30
+    unit: г
     kcal: 20
     allergens: []
   - name: "Семена зиры"
-    qty: 1
-    unit: "ч. л."
+    qty: 5
+    unit: г
     kcal: 8
     allergens: []
 ---

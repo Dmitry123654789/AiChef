@@ -29,8 +29,8 @@ ingredients:
     kcal: 720
     allergens: []
 - name: Мед
-  qty: 2
-  unit: ст. ложки
+  qty: 30
+  unit: мл
   kcal: 120
   allergens: []
 - name: Мука
@@ -43,8 +43,8 @@ ingredients:
     kcal: 1360
     allergens: []
 - name: Сода
-  qty: 1
-  unit: ч. ложка
+  qty: 5
+  unit: г
   kcal: 0
   allergens: []
 - name: Молоко
@@ -67,8 +67,8 @@ ingredients:
   kcal: 210
   allergens: ["eggs"]
 - name: Мука
-  qty: 3
-  unit: ст. ложки
+  qty: 45
+  unit: г
   kcal: 90
   allergens: ["gluten"]
   substitutes:

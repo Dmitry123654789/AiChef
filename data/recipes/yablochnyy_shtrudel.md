@@ -34,18 +34,18 @@ ingredients:
   allergens:
   - nuts
 - name: Сахар
-  qty: 4
-  unit: ст. ложки
+  qty: 60
+  unit: г
   kcal: 192
   allergens: []
 - name: Корица
-  qty: 0.5
-  unit: ч. ложки
+  qty: 2.5
+  unit: г
   kcal: 2
   allergens: []
 - name: Сухари панировочные
-  qty: 4
-  unit: ст. ложки
+  qty: 60
+  unit: г
   kcal: 128
   allergens:
   - gluten

@@ -35,8 +35,8 @@ ingredients:
   kcal: 63
   allergens: []
 - name: Чеснок
-  qty: 3
-  unit: зубчика
+  qty: 15
+  unit: г
   kcal: 12
   allergens: []
 - name: Кинза свежая

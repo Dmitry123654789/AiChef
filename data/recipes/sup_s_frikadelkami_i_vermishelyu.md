@@ -39,18 +39,18 @@ ingredients:
     kcal: 280
     allergens: []
 - name: Масло растительное
-  qty: 2
-  unit: ст. ложки
+  qty: 30
+  unit: мл
   kcal: 260
   allergens: []
 - name: Лавровый лист
-  qty: 1
-  unit: шт.
+  qty: 0.2
+  unit: г
   kcal: 0
   allergens: []
 - name: Вода
-  qty: 2.5
-  unit: л
+  qty: 2500
+  unit: мл
   kcal: 0
   allergens: []
 ---
