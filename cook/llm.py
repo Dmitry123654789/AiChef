@@ -96,13 +96,28 @@ def log_usage() -> None:
                 calls, prompt + output, prompt, cached, output, _cost(prompt, cached, output))
 
 
+def _run_tool(call, functions: dict) -> dict:
+    """Исполняет вызов инструмента; ошибка уходит модели текстом и не прерывает ход."""
+    name, arguments = call.function.name, call.function.arguments
+    try:
+        result = functions[name](json.loads(arguments))
+        logger.info('tool=%s args=%s status=ok', name, arguments[:LOG_RESPONSE_CHARS])
+    except Exception as exc:  # noqa: BLE001
+        logger.warning('tool=%s status=%s detail=%s', name, type(exc).__name__,
+                       str(exc)[:LOG_RESPONSE_CHARS])
+        result = {'error': 'инструмент недоступен'}
+    return {'role': 'tool', 'tool_call_id': call.id,
+            'content': json.dumps(result, ensure_ascii=False)}
+
+
 def ask_llm(system: str, user, *, agent: str, strong: bool = False,
-            schema: dict | None = None) -> str | dict:
+            schema: dict | None = None, tools=()) -> str | dict:
     """Один запрос к модели с рассуждениями.
 
     user — строка или структура (передаётся как JSON). Со schema возвращает dict,
     при невалидном ответе делает один повтор; strong=True — более глубокие рассуждения.
     Если ответ обрезан по длине, повтор идёт с короткими рассуждениями и двойным max_tokens.
+    tools — пары (схема, функция); модели даётся один раунд вызовов, не больше трёх.
     """
     if not isinstance(user, str):
         user = json.dumps(user, ensure_ascii=False)
@@ -115,8 +130,11 @@ def ask_llm(system: str, user, *, agent: str, strong: bool = False,
     if schema:
         kwargs['response_format'] = {'type': 'json_schema',
                                      'json_schema': {'name': agent, 'schema': schema}}
+    functions = {tool['function']['name']: run for tool, run in tools}
+    if tools:
+        kwargs['tools'] = [tool for tool, _ in tools]
     client = build_client().with_options(timeout=LLM_TIMEOUT)
-    for _ in range(2):
+    for _ in range(3 if tools else 2):
         report()
         _, prompt, _, output = _usage.get()
         if prompt + output >= LLM_TURN_TOKEN_LIMIT:
@@ -128,10 +146,20 @@ def ask_llm(system: str, user, *, agent: str, strong: bool = False,
             logger.warning('agent=%s status=%s detail=%s', agent, type(exc).__name__,
                            str(getattr(exc, 'body', None) or exc)[:LOG_RESPONSE_CHARS])
             raise _llm_error(exc) from exc
-        content = (response.choices[0].message.content or '').strip() if response.choices else ''
-        _count(agent, response.usage, time.monotonic() - started, 'ok' if content else 'empty')
+        message = response.choices[0].message if response.choices else None
+        content = (message.content or '').strip() if message else ''
+        calls = (getattr(message, 'tool_calls', None) or [])[:3] if 'tools' in kwargs else []
+        _count(agent, response.usage, time.monotonic() - started,
+               'ok' if content or calls else 'empty')
         finish = response.choices[0].finish_reason if response.choices else None
         logger.info('agent=%s finish=%s content=%r', agent, finish, content[:LOG_RESPONSE_CHARS])
+        if calls:
+            del kwargs['tools']
+            kwargs['messages'] += [
+                {'role': 'assistant', 'content': content,
+                 'tool_calls': [call.model_dump() for call in calls]},
+                *(_run_tool(call, functions) for call in calls)]
+            continue
         if content and not schema:
             return content
         if content:

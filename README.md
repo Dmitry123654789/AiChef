@@ -10,6 +10,7 @@
 ```
 python -m pip install -r requirements/prod.txt
 python -m cook.rag build-index
+python -m cook.rag_advices build-index
 cd web
 python manage.py migrate
 python manage.py runserver
@@ -17,6 +18,17 @@ python manage.py runserver
 
 Без индекса рецептов меню не собирается. После изменения рецептов соберите индекс заново и
 перезапустите сервер.
+
+## Инструменты
+
+`search_advice` (`cook/tools.py`) ищет советы из `data/advices`. Его вызывает ответ в чате на вопросы
+о готовке, и он же доступен внешним клиентам через собственный MCP-сервер (stdio):
+
+```
+python -m cook.mcp_server
+```
+
+Запускать из корня проекта (или задать `PYTHONPATH`), нужны ключи Yandex и индекс советов.
 
 ## Проверка
 

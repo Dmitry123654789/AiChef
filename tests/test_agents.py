@@ -28,7 +28,7 @@ def world(monkeypatch, tmp_path):
         'removed_banned': [], 'preferences': [], 'memory': None,
         'meals_count': 0, 'budget_unlimited': False, 'edits': []}}
 
-    def fake_llm(system, user, *, agent, strong=False, schema=None):
+    def fake_llm(system, user, *, agent, strong=False, schema=None, tools=()):
         if agent == 'profile':
             return dict(setup['profile'])
         if agent == 'planner':

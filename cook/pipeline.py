@@ -38,6 +38,7 @@ from cook.domain import blocked_message, build_dish
 from cook.llm import Cancelled, LlmError, ask_llm, log_usage, report, reset_usage, watch
 from cook.recipes import get_recipe
 from cook.schemas import ChatState, Menu, Profile, TurnResult
+from cook.tools import ADVICE_TOOLS
 from cook.vkusvill import VkusvillError
 
 logger = logging.getLogger('cook.pipeline')
@@ -53,6 +54,12 @@ _REPLY = """Ты AiChef, дружелюбный ИИ-повар. Напиши п
 Если чего-то не хватает в missing — спроси сразу обо всём. Если есть меню: объясни выбор, назови
 источники (рецепт и раздел), честно скажи о незаполненных местах, товарах не в наличии, превышении
 бюджета или недоступности магазина и напомни проверить состав, если это отмечено."""
+
+
+_ADVICE = """
+Если сообщение — вопрос о технике готовки, вызови search_advice, ответь только на него по найденным
+советам и назови источник и раздел; про missing тогда не спрашивай. Подходящих советов нет или
+инструмент недоступен — честно скажи об этом, сам не придумывай."""
 
 
 _LINKS = re.compile(r'(\[[^\]\n]*\]\((?:[^\s()]|\([^\s()]*\))+\))|<?(https?://[^\s<>\[\]"`«»]+)>?')
@@ -73,10 +80,11 @@ def _pack_links(text: str) -> str:
     return _LINKS.sub(pack, text)
 
 
-def _reply(text: str, facts: dict) -> str:
+def _reply(text: str, facts: dict, tools=()) -> str:
     """Ответ пользователю, написанный моделью по фактам хода."""
     report('reply')
-    return ask_llm(_REPLY, {'message': text, **facts}, agent='reply')
+    return ask_llm(_REPLY + (_ADVICE if tools else ''), {'message': text, **facts},
+                   agent='reply', tools=tools)
 
 
 def _assemble(profile: Profile, menu: Menu | None = None, skip=(), spent: int = 0,
@@ -288,7 +296,7 @@ def _turn(text: str, state: ChatState) -> TurnResult:
         result['reply'] = _reply(text, {
             'history': list(state.get('history', ())), 'profile': profile, 'missing': missing,
             'canvas': [d['title'] for d in state['dishes']],
-        })
+        }, ADVICE_TOOLS)
         return result
 
     menu, problem, store_error = _assemble(profile)
