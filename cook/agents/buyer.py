@@ -41,7 +41,8 @@ async def get_shopping_list(session, tool_name: str, call) -> dict:
     if (
         call.function.name != tool_name
         or not isinstance(arguments, dict)
-        or arguments.keys() != {"recipe_id", "servings"}
+        or "servings" not in arguments
+        or not arguments.keys() <= {"recipe_id", "recipe_query", "dish", "ingredients", "servings"}
     ):
         raise DialogueError("Модель выбрала неизвестный инструмент или неверные аргументы.")
 
