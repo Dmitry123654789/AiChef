@@ -1,8 +1,7 @@
 """Конвейер агентов (координатор). Схема работы (AiChef.png):
 
     запрос пользователя
-      -> Судья (agents/judge.py): проверка на инъекции; ему же отдаются фрагменты
-         RAG и ответы MCP до того, как их увидят другие агенты
+      -> Судья (agents/judge.py): проверка нового запроса на инъекции
            не прошёл -> ответить пользователю, что так делать нельзя; конец хода
       -> Профиль (agents/profile.py): люди, дни, приёмы пищи, бюджет, аллергии,
            предпочтения + память -> JSON schemas.Profile
@@ -17,8 +16,6 @@
            cart_problem  -> назад к Закупщику с комментарием; не помогло -> к Планировщику
          Возвратов не больше лимита, затем честный ответ, что собрать не удалось.
 
-    Судья (B-3) пока не написан, поэтому конвейер начинается с Профиля.
-
     Изменение холста (реплика в чате или кнопка «Изменить»): Профиль разбирает операции (edits),
     Планировщик подбирает замены и новые блюда, Закупщик и Проверка работают как обычно.
     Всё применяется после подтверждения «было → стало».
@@ -28,6 +25,7 @@ import logging
 import re
 from urllib.parse import urlsplit
 
+from cook.agents import judge
 from cook.agents.buyer import buy
 from cook.agents.checker import check_menu
 from cook.agents.planner import fill_slots, plan_menu, take_slot
@@ -243,6 +241,7 @@ def propose(instruction: str, profile: dict, dishes: list, selected: list, on_st
     watch(on_stage)
     try:
         report('profile')
+        judge.require_safe(instruction)
         updated, data = extract_profile(instruction, profile, {}, dishes=dishes, selected=selected)
         updated.update({k: profile[k] for k in ('days', 'meals') if profile.get(k)})
         changes, failures = _edit(updated, dishes, data['edits'], selected)
@@ -269,8 +268,23 @@ def _brief_change(change: dict, dishes: list) -> dict:
             'now': new and new['title'], 'servings': dish['servings'], 'cost': dish['cost']}
 
 
+_JUDGE_REFUSALS = {prefix + reason
+                   for prefix in ('Не получилось ответить: ', 'Не получилось подготовить изменения: ')
+                   for reason in (judge.BLOCKED, judge.UNAVAILABLE)}
+
+
 def _turn(text: str, state: ChatState) -> TurnResult:
     """Ход без обработки ошибок модели."""
+    judge.require_safe(text)
+    history = []
+    for entry in state.get('history', ()):
+        # Исключаем ранее отклонённую реплику по сохранённому ответу приложения.
+        if entry['role'] == 'assistant' and entry['text'] in _JUDGE_REFUSALS:
+            if history and history[-1]['role'] == 'user':
+                history.pop()
+            continue
+        history.append(entry)
+    state = {**state, 'history': history}
     report('profile')
     profile, data = extract_profile(text, state['profile'], state['memory'],
                                     state.get('history', ()), state['dishes'])

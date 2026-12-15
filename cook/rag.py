@@ -261,14 +261,15 @@ def search_recipe(
             if steps:
                 text = f"{text}\n\n{steps}"
 
-        hits.append(RecipeHit(
+        hit = RecipeHit(
             recipe_id=rid,
             title=c["title"],
             source_url=c.get("source_url"),
             section=c["section"],
             text=text,
             score=round(float(score), 4),
-        ))
+        )
+        hits.append(hit)
         if len(hits) >= limit:
             break
 

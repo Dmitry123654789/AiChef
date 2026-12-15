@@ -102,6 +102,8 @@ def _run_tool(call, functions: dict) -> dict:
     try:
         result = functions[name](json.loads(arguments))
         logger.info('tool=%s args=%s status=ok', name, arguments[:LOG_RESPONSE_CHARS])
+    except (Cancelled, LlmError):
+        raise
     except Exception as exc:  # noqa: BLE001
         logger.warning('tool=%s status=%s detail=%s', name, type(exc).__name__,
                        str(exc)[:LOG_RESPONSE_CHARS])
@@ -133,8 +135,14 @@ def ask_llm(system: str, user, *, agent: str, strong: bool = False,
     functions = {tool['function']['name']: run for tool, run in tools}
     if tools:
         kwargs['tools'] = [tool for tool, _ in tools]
-    client = build_client().with_options(timeout=LLM_TIMEOUT)
-    for _ in range(3 if tools else 2):
+    options = {'timeout': LLM_TIMEOUT}
+    attempts = 3 if tools else 2
+    if agent == 'judge':
+        kwargs['max_tokens'] = 1024
+        options['max_retries'] = 0
+        attempts = 1
+    client = build_client().with_options(**options)
+    for _ in range(attempts):
         report()
         _, prompt, _, output = _usage.get()
         if prompt + output >= LLM_TURN_TOKEN_LIMIT:
@@ -143,8 +151,11 @@ def ask_llm(system: str, user, *, agent: str, strong: bool = False,
         try:
             response = client.chat.completions.create(**kwargs)
         except APIError as exc:
-            logger.warning('agent=%s status=%s detail=%s', agent, type(exc).__name__,
-                           str(getattr(exc, 'body', None) or exc)[:LOG_RESPONSE_CHARS])
+            if agent == 'judge':
+                logger.warning('agent=%s status=%s', agent, type(exc).__name__)
+            else:
+                logger.warning('agent=%s status=%s detail=%s', agent, type(exc).__name__,
+                               str(getattr(exc, 'body', None) or exc)[:LOG_RESPONSE_CHARS])
             raise _llm_error(exc) from exc
         message = response.choices[0].message if response.choices else None
         content = (message.content or '').strip() if message else ''
@@ -152,7 +163,12 @@ def ask_llm(system: str, user, *, agent: str, strong: bool = False,
         _count(agent, response.usage, time.monotonic() - started,
                'ok' if content or calls else 'empty')
         finish = response.choices[0].finish_reason if response.choices else None
-        logger.info('agent=%s finish=%s content=%r', agent, finish, content[:LOG_RESPONSE_CHARS])
+        if agent == 'judge':
+            logger.info('agent=%s finish=%s', agent, finish)
+            if finish != 'stop':
+                continue
+        else:
+            logger.info('agent=%s finish=%s content=%r', agent, finish, content[:LOG_RESPONSE_CHARS])
         if calls:
             del kwargs['tools']
             kwargs['messages'] += [

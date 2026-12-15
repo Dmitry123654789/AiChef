@@ -215,7 +215,7 @@ def search_advice(
 
     hits: list[AdviceHit] = []
     for score, c in pairs:
-        hits.append(AdviceHit(
+        hit = AdviceHit(
             doc_title=c["doc_title"],
             section=c["section"],
             subsection=c["subsection"],
@@ -223,7 +223,8 @@ def search_advice(
             source_note=c.get("source_note"),
             related_recipe_ids=c.get("related_recipe_ids") or [],
             score=round(float(score), 4),
-        ))
+        )
+        hits.append(hit)
         if len(hits) >= limit:
             break
     return hits

@@ -137,7 +137,7 @@ async def call_store(session, tool: str, arguments: dict) -> dict:
     result = await session.call_tool(tool, arguments)
     payload = result.structuredContent
     if result.isError or not payload or payload.get("ok") is not True or not isinstance(payload.get("data"), dict):
-        logger.warning("VkusVill %s %s: отказ: %s", tool, arguments, str(payload or result)[:LOG_CHARS])
+        logger.warning("VkusVill %s: отказ или некорректный ответ", tool)
         raise VkusvillError("ВкусВилл не смог выполнить запрос.")
     return payload["data"]
 

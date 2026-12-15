@@ -77,6 +77,23 @@ def test_menu_is_priced_and_shares_add_up(world):
     assert cart['total'] == sum(d['cost'] for d in result['dishes']) == 100 * len(cart['items'])
 
 
+def test_one_judge_call_for_whole_menu(world, monkeypatch):
+    from cook.agents import judge
+
+    checked = []
+
+    def classify(system, data, **kwargs):
+        checked.append(data)
+        return {'passed': True}
+
+    monkeypatch.setattr(judge, 'ask_llm', classify)
+    text = 'Хочу пиццу и бананы для меня'
+    result = pipeline.run(text, {'profile': {}, 'memory': {}, 'dishes': [],
+                                 'history': [{'role': 'user', 'text': 'На одного'}]})
+    assert result['dishes'] and build_cart(result['dishes'])['items']
+    assert checked == [{'text': text}]
+
+
 def test_missing_product_switches_recipe(world, monkeypatch):
     first = _offer_first(monkeypatch, lambda r: r['ingredients'][0]['substitutes'])
     world['missing'] = {first['ingredients'][0]['name']}
