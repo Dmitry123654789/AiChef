@@ -6,7 +6,7 @@
 import math
 import re
 
-from cook.config import allergen_label
+from cook.config import allergen_label, DEFAULT_MEALS
 
 PIECE_UNITS = ('шт.', 'шт', 'зубч.', 'веточки', 'головки', 'стручок')
 SPOONS = {'ч.л.': 5, 'ст.л.': 15}
@@ -39,6 +39,19 @@ def _substitute(ingredient: dict, banned: set) -> dict:
             new['replaced_from'] = ingredient['name']
             return new
     return ingredient
+
+def day_meals(profile: dict) -> list[list[str]]:
+    """Приёмы пищи по дням.
+
+    Если meals_by_day задан и его длина совпадает с days — возвращается он,
+    иначе meals (список по умолчанию) на все дни.
+    """
+    days = profile.get('days') or 0
+    by_day = profile.get('meals_by_day') or []
+    if days and len(by_day) == days:
+        return by_day
+    meals = list(profile.get('meals') or DEFAULT_MEALS)
+    return [meals] * days
 
 
 def build_dish(recipe: dict, people: int, banned=()) -> dict:

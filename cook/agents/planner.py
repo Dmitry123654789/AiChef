@@ -1,6 +1,6 @@
 """ИИ Планировщик меню: строит план по дням с учётом профиля."""
 from cook.config import MEALS, PLAN_CANDIDATES
-from cook.domain import build_dish
+from cook.domain import build_dish, day_meals
 from cook.llm import ask_llm
 from cook.rag import search_recipe
 from cook.recipes import get_recipe
@@ -17,7 +17,8 @@ def _candidates(profile: Profile, skip: set) -> dict:
     """Безопасные блюда из рецептов RAG: {recipe_id: (блюдо, рецепт, раздел)}."""
     banned = profile['banned'] or []
     found = {}
-    for meal in profile['meals']:
+    all_meals = list(dict.fromkeys(m for day in day_meals(profile) for m in day))
+    for meal in all_meals:
         query = ', '.join([meal, *profile['preferences']])
         for hit in search_recipe(query, banned, limit=PLAN_CANDIDATES, min_score=0, relative_cutoff=0):
             rid = hit['recipe_id']
@@ -80,7 +81,7 @@ def plan_menu(profile: Profile, comment: str | None = None, previous: Menu | Non
     if previous:
         free = [(d['day'], d['meal']) for d in old if d['recipe_id'] in rejected]
     else:
-        free = [(day, meal) for day in range(1, profile['days'] + 1) for meal in profile['meals']]
+        free = [(day, meal) for day, meals in enumerate(day_meals(profile), 1) for meal in meals]
     kept = [d for d in old if d['recipe_id'] not in rejected]
     menu = fill_slots(profile, free, kept, {*skip, *(d['recipe_id'] for d in old)}, comment)
     if not previous:

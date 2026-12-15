@@ -34,7 +34,7 @@ from cook.agents.planner import fill_slots, plan_menu, take_slot
 from cook.agents.profile import REQUIRED, extract_profile, suggest_memory
 from cook.config import (DEFAULT_MEALS, MAX_DAYS, MAX_PEOPLE, MEALS, PIPELINE_MAX_RETRIES,
                          allergen_label)
-from cook.domain import blocked_message, build_dish
+from cook.domain import blocked_message, build_dish, day_meals
 from cook.llm import Cancelled, LlmError, ask_llm, log_usage, report, reset_usage, watch
 from cook.recipes import get_recipe
 from cook.schemas import ChatState, Menu, Profile, TurnResult
@@ -199,6 +199,7 @@ def _edit(profile: Profile, dishes: list, edits: list, selected=None) -> tuple[l
                 **profile, 'people': servings, 'banned': sorted(codes),
                 'preferences': [*profile['preferences'], *wish],
                 'meals': list(dict.fromkeys(meal for _, meal in places)),
+                'meals_by_day': [], 
             }, places, [d for n, d in enumerate(dishes) if n not in targets], canvas | picked)['dishes']
             picked.update(d['recipe_id'] for d in found)
             if len(found) < len(places):
@@ -225,6 +226,7 @@ def _edit(profile: Profile, dishes: list, edits: list, selected=None) -> tuple[l
             **profile, 'people': new[0]['servings'], 'banned': list(codes),
             'preferences': [*profile['preferences'], *wishes],
             'meals': list(dict.fromkeys(d['meal'] for d in new)),
+            'meals_by_day': [], 
         }, {'dishes': new, 'rationale': ''}, canvas | picked, spent, replan)
         failures += [x for x in (problem, store_error) if x]
         for (n, _), dish in zip(batch, menu['dishes']):
@@ -275,7 +277,9 @@ def _turn(text: str, state: ChatState) -> TurnResult:
     edits = data['edits'] if state['dishes'] else []
     if edits:
         # «замени ужин 1 дня» не должно превращать меню на неделю в меню на день
-        profile.update({k: state['profile'][k] for k in ('days', 'meals') if state['profile'].get(k)})
+        for k in ('days', 'meals', 'meals_by_day'):
+            if k in state['profile']:
+                profile[k] = state['profile'][k]
     result = {
         'reply': '', 'dishes': [], 'profile': profile, 'changes': [],
         'memory_suggestion': suggest_memory(profile, state['memory'], state['profile'], data['memory']),
@@ -289,7 +293,7 @@ def _turn(text: str, state: ChatState) -> TurnResult:
         return result
 
     missing = [key for key in REQUIRED if profile[key] is None]
-    changed = any(profile[key] != state['profile'].get(key) for key in (*REQUIRED, 'meals'))
+    changed = any(profile[key] != state['profile'].get(key) for key in (*REQUIRED, 'meals', 'meals_by_day'))
     wants_menu = data['make_menu'] or (changed and not state['dishes'])
     logger.info('profile make_menu=%s changed=%s missing=%s', data['make_menu'], changed, missing)
     if not wants_menu or missing:
@@ -311,7 +315,7 @@ def _turn(text: str, state: ChatState) -> TurnResult:
         'profile': profile,
         'banned': [allergen_label(c) for c in banned],
         'rationale': menu['rationale'],
-        'slots_total': profile['days'] * len(profile['meals']),
+        'slots_total': sum(len(m) for m in day_meals(profile)),
         'slots_filled': len(dishes),
         'dishes': [{
             'day': d['day'] + day_base, 'meal': d['meal'], 'title': d['title'], 'cost': d['cost'],
