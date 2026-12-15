@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from cook import llm, pipeline, vkusvill  # noqa: E402
 from cook.config import BUYER_BATCH, MEALS  # noqa: E402
-from cook.agents import buyer, planner, profile  # noqa: E402
+from cook.agents import buyer, memory, planner, profile  # noqa: E402
 from cook.domain import build_cart  # noqa: E402
 from cook.logs import TagFilter, tagged  # noqa: E402
 from cook.recipes import load_recipes  # noqa: E402
@@ -25,12 +25,16 @@ def world(monkeypatch, tmp_path):
     """Настройки сценария: ответ Профиля и ингредиенты, которых нет в магазине."""
     setup = {'missing': set(), 'profile': {
         'make_menu': True, 'people': 2, 'days': 1, 'meals': ['ужин'], 'budget': 0, 'banned': [],
-        'removed_banned': [], 'preferences': [], 'memory': None,
+        'removed_banned': [], 'has_preferences': False,
         'meals_count': 0, 'budget_unlimited': False, 'edits': []}}
+
+    setup['memory'] = {'preferences': [], 'records': []}
 
     def fake_llm(system, user, *, agent, strong=False, schema=None, tools=()):
         if agent == 'profile':
             return dict(setup['profile'])
+        if agent == 'memory':
+            return setup['memory']
         if agent == 'planner':
             return {'rationale': 'ok', 'slots': [
                 {**slot, 'recipe_id': c['recipe_id']}
@@ -50,7 +54,7 @@ def world(monkeypatch, tmp_path):
                 for q in queries}
 
     hits = [{'recipe_id': r['id'], 'section': 'Рецепт'} for r in load_recipes()]
-    for module in (profile, planner, buyer, pipeline):
+    for module in (profile, memory, planner, buyer, pipeline):
         monkeypatch.setattr(module, 'ask_llm', fake_llm)
     monkeypatch.setattr(planner, 'search_recipe', lambda *a, **k: hits)
     monkeypatch.setattr(buyer, '_search', search)
@@ -116,12 +120,28 @@ def test_missing_product_without_alternative_is_kept_and_reported(world):
     assert world['facts']['problem'].startswith('Нет в наличии')
 
 
+def test_planner_is_restarted_after_broken_ids(world, monkeypatch):
+    answers = []
+    fake = planner.ask_llm
+
+    def broken_first(system, user, **kwargs):
+        data = fake(system, user, **kwargs)
+        if not answers:
+            data['slots'] = [{**slot, 'recipe_id': 'r068r0550505064, '} for slot in data['slots']]
+        answers.append(data)
+        return data
+
+    monkeypatch.setattr(planner, 'ask_llm', broken_first)
+    assert len(_run()['dishes']) == 1 and len(answers) == 2
+
+
 def test_allergies_exclude_unsafe_dishes_and_are_remembered(world):
     world['profile'].update(banned=['milk'], days=7)
     result = _run()
     assert all(d['allergen_check']['status'] == 'safe' for d in result['dishes'])
-    assert result['memory_suggestion'] == {'key': 'аллергии', 'value': 'молоко'}
-    assert _run(profile=result['profile'])['memory_suggestion'] is None
+    assert result['memory_suggestions'] == [
+        {'key': 'Молоко', 'value': 'не употреблять', 'old': None, 'replaces': {}}]
+    assert _run(profile=result['profile'])['memory_suggestions'] == []
 
 
 def test_known_values_are_kept(world):

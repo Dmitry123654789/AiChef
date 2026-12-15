@@ -1,10 +1,15 @@
 """ИИ Планировщик меню: строит план по дням с учётом профиля."""
-from cook.config import MEALS, PLAN_CANDIDATES
+import logging
+from copy import deepcopy
+
+from cook.config import MEALS, PIPELINE_MAX_RETRIES, PLAN_CANDIDATES
 from cook.domain import build_dish, day_meals
-from cook.llm import ask_llm
+from cook.llm import ask_llm, report
 from cook.rag import search_recipe
 from cook.recipes import get_recipe
 from cook.schemas import PLAN_SCHEMA, Menu, Profile
+
+logger = logging.getLogger('cook.planner')
 
 _SYSTEM = """Ты агент «Планировщик» приложения AiChef. Разложи кандидатов по свободным местам меню.
 Бери только рецепты из candidates, каждый не больше одного раза, и только туда, где они уместны
@@ -42,27 +47,42 @@ def fill_slots(profile: Profile, free: list, kept=(), skip=(), comment: str | No
     if not free or not candidates:
         return {'dishes': [], 'rationale': ''}
 
-    data = ask_llm(_SYSTEM, {
-        'profile': profile,
-        'free_slots': [{'day': day, 'meal': meal} for day, meal in free],
-        'kept': [{'day': d['day'], 'meal': d['meal'], 'title': d['title']} for d in kept],
-        'comment': comment,
-        'candidates': [{
-            'recipe_id': rid, 'title': dish['title'], 'tags': recipe['tags'],
-            'minutes': dish['minutes'], 'kcal_per_serving': dish['calories_per_serving'],
-            'ingredients': [i['name'] for i in dish['ingredients']],
-        } for rid, (dish, recipe, _) in candidates.items()],
-    }, agent='planner', strong=True, schema=PLAN_SCHEMA)
+    dishes, used, rationale = [], set(), ''
+    for attempt in range(PIPELINE_MAX_RETRIES + 1):
+        if attempt:
+            report('retry')
+        rest = {rid: found for rid, found in candidates.items() if rid not in used}
+        # перечень id в схеме не даёт модели склеивать и выдумывать идентификаторы
+        schema = deepcopy(PLAN_SCHEMA)
+        schema['properties']['slots']['items']['properties']['recipe_id']['enum'] = list(rest)
+        data = ask_llm(_SYSTEM, {
+            'profile': profile,
+            'free_slots': [{'day': day, 'meal': meal} for day, meal in free],
+            'kept': [{'day': d['day'], 'meal': d['meal'], 'title': d['title']}
+                     for d in (*kept, *dishes)],
+            'comment': comment,
+            'candidates': [{
+                'recipe_id': rid, 'title': dish['title'], 'tags': recipe['tags'],
+                'minutes': dish['minutes'], 'kcal_per_serving': dish['calories_per_serving'],
+                'ingredients': [i['name'] for i in dish['ingredients']],
+            } for rid, (dish, recipe, _) in rest.items()],
+        }, agent='planner', strong=True, schema=schema)
 
-    dishes, used = [], set()
-    for slot in data['slots']:
-        place, rid = (slot['day'], slot['meal']), slot['recipe_id']
-        if place in free and rid in candidates and rid not in used:
-            used.add(rid)
-            free.remove(place)
-            dish, _, section = candidates[rid]
-            dishes.append({**dish, 'day': place[0], 'meal': place[1], 'section': section})
-    return {'dishes': dishes, 'rationale': data['rationale']}
+        rationale, broken = data['rationale'], 0
+        for slot in data['slots']:
+            place, rid = (slot['day'], slot['meal']), slot['recipe_id'].strip(' ,')
+            if place in free and rid in candidates and rid not in used:
+                used.add(rid)
+                free.remove(place)
+                dish, _, section = candidates[rid]
+                dishes.append({**dish, 'day': place[0], 'meal': place[1], 'section': section})
+            else:
+                broken += 1
+        # место, пустое без ошибок в ответе, модель оставила намеренно: повтор не нужен
+        if not free or len(used) == len(candidates) or (dishes and not broken):
+            break
+        logger.warning('attempt=%s мест без блюда=%s негодных записей=%s', attempt, len(free), broken)
+    return {'dishes': dishes, 'rationale': rationale}
 
 
 def take_slot(dishes: list, day: int, meal: str) -> dict | None:

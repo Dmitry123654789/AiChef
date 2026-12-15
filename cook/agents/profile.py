@@ -1,5 +1,6 @@
 """ИИ Профиль: извлекает из реплики условия меню."""
 from cook.config import ALLERGENS, DEFAULT_MEALS, MAX_DAYS, MAX_PEOPLE, MEALS
+from cook.domain import memory_codes, memory_people, memory_preferences
 from cook.llm import ask_llm
 from cook.schemas import PROFILE_SCHEMA, Profile
 
@@ -23,9 +24,10 @@ make_menu=false. Блюдо находи по названию, ингредие
 десерт» — add. Убрать обычный продукт (например, если пользователь написал: «без лука») — replace с wish. Изменение без указания блюд
 относится ко всем. Если у блюд есть selected=true, изменения относятся только к ним. Новая аллергия
 при непустом canvas — adjust всех блюд с этим аллергеном в exclude.
-Не выдумывай предпочтения: в preferences и memory пиши только то, что пользователь сам прямо сказал
-(в message, в своих репликах из history) или что уже есть в previous и memory. Не выводи пожелания
-из состава блюд, бюджета, числа людей и ответов агента. Если пожеланий нет, preferences — пустой список.
+Пожелания и память ты не определяешь — этим занимается агент «Память». Если в message есть что-то
+похожее на предпочтение, аллергию, непереносимость, сведения о семье или их отмену, поставь
+has_preferences=true. Сомневаешься — тоже true.
+memory — записи «что: значение» из других чатов: учитывай из них аллергии и число человек.
 Не выдумывай аллергены (banned): в banned пиши строго коды, прямо названные пользователем в этой реплике 
 или уже сохранённые в previous/memory. Не добавляй аллергены «на всякий случай», 
 не выводи их из кухни (русская кухня ≠ глютен), предпочтений, названия блюд или 
@@ -36,7 +38,7 @@ make_menu=false. Блюдо находи по названию, ингредие
 
 def extract_profile(text: str, previous: Profile | None, memory: dict,
                     history=(), dishes=(), selected=()) -> tuple[Profile, dict]:
-    """Обновляет профиль по реплике; возвращает профиль и ответ модели (make_menu, memory, edits).
+    """Обновляет профиль по реплике; возвращает профиль и ответ модели (make_menu, has_preferences, edits).
 
     selected — номера блюд, выделенных на холсте для кнопки «Изменить».
     """
@@ -55,6 +57,8 @@ def extract_profile(text: str, previous: Profile | None, memory: dict,
 
     values = {key: previous.get(key) if data[key] is None else data[key]
               for key in ('people', 'days', 'budget')}
+    if values['people'] is None:
+        values['people'] = memory_people(memory)
     for key, top in (('people', MAX_PEOPLE), ('days', MAX_DAYS)):
         if values[key] is not None:
             values[key] = max(1, min(values[key], top))
@@ -65,9 +69,11 @@ def extract_profile(text: str, previous: Profile | None, memory: dict,
 
     data_banned = set(data['banned'] or [])
     removed = set(data['removed_banned']) - data_banned
+    # память подставляется кодом только в начале чата, иначе вернёт аллерген, отменённый в этом чате
+    remembered = memory_codes(memory) if previous.get('banned') is None else set()
     banned = None
-    if data['banned'] is not None or previous.get('banned') is not None:
-        banned = set(data['banned'] or []) | set(previous.get('banned') or [])
+    if data['banned'] is not None or previous.get('banned') is not None or remembered:
+        banned = data_banned | set(previous.get('banned') or []) | remembered
         banned = sorted((banned - removed) & ALLERGENS.keys())
 
     meals = MEALS if data['meals_count'] >= len(MEALS) else (
@@ -91,21 +97,7 @@ def extract_profile(text: str, previous: Profile | None, memory: dict,
         'meals': [m for m in MEALS if m in meals],
         'meals_by_day': meals_by_day,
         'banned': banned,
-        'preferences': data['preferences'],
+        'preferences': (previous['preferences'] if 'preferences' in previous
+                        else memory_preferences(memory)),
     }
     return profile, data
-
-
-def suggest_memory(profile: Profile, memory: dict, previous: Profile | None = None,
-                   fact: dict | None = None) -> dict | None:
-    """Предлагает запись в память пользователя {'key', 'value'} или None.
-
-    Аллергии предлагаются только когда изменились в этом ходе, прочие факты — по решению модели.
-    """
-    if profile['banned'] and profile['banned'] != (previous or {}).get('banned'):
-        value = ', '.join(ALLERGENS[code] for code in profile['banned'])
-        if memory.get('аллергии') != value:
-            return {'key': 'аллергии', 'value': value}
-    if fact and fact['value'].strip() and memory.get(fact['key']) != fact['value']:
-        return {'key': fact['key'], 'value': fact['value'].strip()[:500]}
-    return None

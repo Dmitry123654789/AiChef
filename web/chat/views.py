@@ -177,6 +177,28 @@ def _create_edit(chat, items, changes, instruction):
         )
 
 
+def _suggest_memory(chat, record):
+    """Готовит изменение памяти по MemoryChange. Применяется только после подтверждения."""
+    key, value, old = record['key'], record['value'], record['old']
+    asked = chat.pending.filter(kind='memory_write', payload__key=key)
+    if asked.filter(payload__value=value).exclude(status='approved').exists():
+        return
+    # более ранний неотвеченный вопрос о том же устарел
+    asked.filter(status='pending').update(status='rejected')
+    summary = [{'title': f'Заменит запись: {k} — {v}'} for k, v in record['replaces'].items()]
+    if value is None:
+        text = f'Удалить из памяти: {key} — {old}'
+    else:
+        text = f'Запомнить для всех чатов: {key} — {value}'
+        if old and old != value:
+            summary.insert(0, {'title': f'Сейчас сохранено: {key} — {old}'})
+    PendingAction.objects.create(
+        chat=chat, kind='memory_write', text=text[:300],
+        payload={'key': key, 'value': value, 'replaces': list(record['replaces']),
+                 'summary': summary},
+    )
+
+
 def index(request):
     """Открывает последний чат или создаёт новый."""
     chat = Chat.objects.first()
@@ -279,15 +301,8 @@ def _answer(chat, text, request_id):
 
     reply = result['reply']
     _create_edit(chat, items, result['changes'], text)
-    suggestion = result['memory_suggestion']
-    if suggestion and not chat.pending.filter(
-            kind='memory_write', payload__key=suggestion['key'],
-            payload__value=suggestion['value']).exists():
-        PendingAction.objects.create(
-            chat=chat, kind='memory_write',
-            text=f'Запомнить для всех чатов: {suggestion["value"]}',
-            payload={'key': suggestion['key'], 'value': suggestion['value']},
-        )
+    for record in result['memory_suggestions']:
+        _suggest_memory(chat, record)
     _say(chat, reply)
     return JsonResponse({'reply': reply, 'chat_title': chat.title, **_state(chat)})
 
@@ -451,9 +466,12 @@ def _execute(chat, pending):
         _sync_cart(chat)
         return 'Изменения применены, корзина пересчитана.'
     if pending.kind == 'memory_write':
-        MemoryItem.objects.update_or_create(
-            key=payload['key'], defaults={'value': payload['value']})
-        return 'Запомнил. Посмотреть и изменить можно на странице «Память».'
+        key, value = payload['key'], payload['value']
+        if value is None:
+            MemoryItem.objects.filter(key=key).delete()
+            return f'Удалил из памяти: {key}.'
+        MemoryItem.remember(key, value, payload.get('replaces', ()))
+        return f'Запомнил: {key} — {value}. Посмотреть и изменить можно на странице «Память».'
     if pending.kind == 'cart_link':
         cart = chat.items.filter(kind='cart').first()
         if cart is None:

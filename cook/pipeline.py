@@ -6,6 +6,8 @@
       -> Профиль (agents/profile.py): люди, дни, приёмы пищи, бюджет, аллергии,
            предпочтения + память -> JSON schemas.Profile
            не хватает данных -> задать вопрос пользователю; конец хода
+         Заметил возможное предпочтение -> Память (agents/memory.py): пожелания чата и изменения
+           долговременной памяти с проверкой похожих записей
       -> Планировщик меню (agents/planner.py): план по дням из рецептов RAG
            -> JSON schemas.Menu; рецептов нет -> честно сказать об этом
       -> Закупщик (agents/buyer.py): меню + профиль, поиск в MCP ВкусВилла,
@@ -28,11 +30,12 @@ from urllib.parse import urlsplit
 from cook.agents import judge
 from cook.agents.buyer import buy
 from cook.agents.checker import check_menu
+from cook.agents.memory import allergy_changes, update_memory
 from cook.agents.planner import fill_slots, plan_menu, take_slot
-from cook.agents.profile import REQUIRED, extract_profile, suggest_memory
+from cook.agents.profile import REQUIRED, extract_profile
 from cook.config import (DEFAULT_MEALS, MAX_DAYS, MAX_PEOPLE, MEALS, PIPELINE_MAX_RETRIES,
                          allergen_label)
-from cook.domain import blocked_message, build_dish, day_meals
+from cook.domain import blocked_message, build_dish, day_meals, memory_codes
 from cook.llm import Cancelled, LlmError, ask_llm, log_usage, report, reset_usage, watch
 from cook.recipes import get_recipe
 from cook.schemas import ChatState, Menu, Profile, TurnResult
@@ -273,6 +276,24 @@ _JUDGE_REFUSALS = {prefix + reason
                    for reason in (judge.BLOCKED, judge.UNAVAILABLE)}
 
 
+def _remember(text: str, state: ChatState, profile: Profile, hint: bool) -> list:
+    """Вызывает «Память», если есть что разбирать; обновляет пожелания и возвращает изменения памяти."""
+    memory = state['memory']
+    added = (set(profile['banned'] or ()) - set(state['profile'].get('banned') or ())
+             - memory_codes(memory))
+    if not hint and not added:
+        return []
+    report('memory')
+    changes = []
+    try:
+        profile['preferences'], changes = update_memory(
+            text, state.get('history', ()), profile['preferences'], memory)
+    except LlmError as exc:
+        # память вспомогательная: её сбой не должен отменять ход
+        logger.warning('memory failed: %s', exc)
+    return changes + allergy_changes(added, memory, changes)
+
+
 def _turn(text: str, state: ChatState) -> TurnResult:
     """Ход без обработки ошибок модели."""
     judge.require_safe(text)
@@ -288,6 +309,7 @@ def _turn(text: str, state: ChatState) -> TurnResult:
     report('profile')
     profile, data = extract_profile(text, state['profile'], state['memory'],
                                     state.get('history', ()), state['dishes'])
+    suggestions = _remember(text, state, profile, data['has_preferences'])
     edits = data['edits'] if state['dishes'] else []
     if edits:
         # «замени ужин 1 дня» не должно превращать меню на неделю в меню на день
@@ -296,7 +318,7 @@ def _turn(text: str, state: ChatState) -> TurnResult:
                 profile[k] = state['profile'][k]
     result = {
         'reply': '', 'dishes': [], 'profile': profile, 'changes': [],
-        'memory_suggestion': suggest_memory(profile, state['memory'], state['profile'], data['memory']),
+        'memory_suggestions': suggestions,
     }
     if edits:
         result['changes'], failures = _edit(profile, state['dishes'], edits)
@@ -339,7 +361,7 @@ def _turn(text: str, state: ChatState) -> TurnResult:
             'check_composition': d['allergen_check']['unknown'],
         } for d in dishes],
         'total': sum(d['cost'] or 0 for d in dishes),
-        'problem': problem,
+        'problem': problem or (None if dishes else 'Не удалось подобрать ни одного блюда.'),
         'store_error': store_error,
     })
     return result
@@ -359,7 +381,7 @@ def run(text: str, state: ChatState, on_stage=None) -> TurnResult:
     except LlmError as exc:
         logger.error('turn failed: %s', exc)
         return {'reply': f'Не получилось ответить: {exc}', 'dishes': [], 'profile': state['profile'],
-                'changes': [], 'memory_suggestion': None}
+                'changes': [], 'memory_suggestions': []}
     finally:
         log_usage()
         watch(None)

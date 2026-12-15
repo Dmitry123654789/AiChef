@@ -6,7 +6,7 @@
 import math
 import re
 
-from cook.config import allergen_label, DEFAULT_MEALS
+from cook.config import ALLERGENS, DEFAULT_MEALS, allergen_label
 
 PIECE_UNITS = ('шт.', 'шт', 'зубч.', 'веточки', 'головки', 'стручок')
 SPOONS = {'ч.л.': 5, 'ст.л.': 15}
@@ -164,3 +164,38 @@ def blocked_message(check: dict, banned) -> str:
     names = ', '.join(check['contains'])
     return (f'Не получилось исключить аллерген ({labels}): в составе есть {names}, '
             'безопасной замены нет.')
+
+
+# Значения записей памяти, при которых продукт исключается из меню
+_RESTRICTIONS = ('аллерг', 'непереносим', 'не употреблять')
+
+
+def memory_key(text: str) -> str:
+    """Вид названия записи для сравнения: без регистра, «ё» и лишних пробелов."""
+    return ' '.join(text.casefold().replace('ё', 'е').split())
+
+
+def _memory_allergen(key: str, value: str) -> str | None:
+    """Код аллергена, если запись памяти запрещает его."""
+    if not any(word in memory_key(value) for word in _RESTRICTIONS):
+        return None
+    return next((code for code, label in ALLERGENS.items()
+                 if memory_key(label) == memory_key(key)), None)
+
+
+def memory_codes(memory: dict) -> set:
+    """Коды аллергенов, запрещённых записями памяти."""
+    return {code for k, v in memory.items() if (code := _memory_allergen(k, v))}
+
+
+def memory_people(memory: dict) -> int | None:
+    """Число едоков из памяти или None."""
+    value = next((v.strip() for k, v in memory.items()
+                  if memory_key(k) == 'количество человек'), '')
+    return int(value) if value.isdecimal() else None
+
+
+def memory_preferences(memory: dict) -> list:
+    """Пожелания из памяти для нового чата (аллергены и числа учитываются отдельно)."""
+    return [f'{k}: {v}' for k, v in memory.items()
+            if not memory_key(k).startswith('количество') and not _memory_allergen(k, v)]

@@ -77,7 +77,7 @@ def test_chat_and_edit_stop_before_profile(monkeypatch):
     state = {'profile': {'days': 3}, 'memory': {}, 'dishes': []}
     result = pipeline.run('Текст для классификации', state)
     assert judge.BLOCKED in result['reply'] and result['profile'] == state['profile']
-    assert result['dishes'] == result['changes'] == [] and result['memory_suggestion'] is None
+    assert result['dishes'] == result['changes'] == [] and result['memory_suggestions'] == []
     edit = pipeline.propose('Текст для классификации', state['profile'], [], [])
     assert edit['changes'] == [] and judge.BLOCKED in edit['message']
 

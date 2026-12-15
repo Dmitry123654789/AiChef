@@ -147,6 +147,14 @@ class CanvasChange(TypedDict):
     after: Dish | None
 
 
+class MemoryChange(TypedDict):
+    """Изменение памяти: value None — удалить; old — прежнее значение; replaces — записи-дубли."""
+    key: str
+    value: str | None
+    old: str | None
+    replaces: dict
+
+
 class ChatState(TypedDict):
     """Состояние чата, которое сайт передаёт в cook.api.run_turn."""
     profile: dict
@@ -156,12 +164,12 @@ class ChatState(TypedDict):
 
 
 class TurnResult(TypedDict):
-    """dishes — только новые; changes и memory_suggestion применяются после согласия."""
+    """dishes — только новые; changes и memory_suggestions применяются после согласия."""
     reply: str
     dishes: list
     profile: Profile
     changes: list
-    memory_suggestion: dict | None
+    memory_suggestions: list  # список MemoryChange
 
 
 def _object(properties: dict) -> dict:
@@ -236,18 +244,26 @@ PROFILE_SCHEMA = _object({
                     items=_CODE, uniqueItems=True),
     'removed_banned': _list(_CODE, 'Коды из прежнего профиля или памяти, которые пользователь в этой '
                             'реплике явно отменил'),
-    'preferences': _list({'type': 'string'}, 'Полный актуальный список пожеланий: кухня, «без свинины», '
-                         '«быстро», аллергии вне списка кодов в виде «аллергия: клубника»'),
-    'memory': _field(['object', 'null'], 'Новый долговременный факт из этой реплики (не аллергии из списка '
-                     'кодов), полезный в других чатах, с учётом уже сохранённого; иначе null. Число едоков, дней и '
-                     'бюджет этого меню — не факты для памяти',
-                     properties={'key': _field('string', 'Раздел памяти', enum=['предпочтения', 'семья']),
-                                 'value': _field('string', 'Итоговый текст записи на русском')},
-                     required=['key', 'value'], additionalProperties=False),
+    'has_preferences': _field('boolean', 'true — в реплике может быть предпочтение, аллергия, '
+                              'непереносимость, сведение о семье или отмена такого; false — точно нет'),
     'make_menu': _field('boolean', 'true — пользователь просит составить меню (в том числе «создай», '
                         '«сгенерируй», «давай») или отвечает на вопрос, нужный для уже запрошенного меню; '
                         'false — приветствие, посторонний вопрос или изменение холста (тогда заполни edits)'),
     'edits': _list(_EDIT, 'Изменения блюд на непустом canvas, о которых просит реплика; иначе пустой массив'),
+})
+
+MEMORY_SCHEMA = _object({
+    'preferences': _list({'type': 'string'}, 'Полный актуальный список пожеланий этого чата: кухня, '
+                         '«без свинины», «быстро», «аллергия: клубника»'),
+    'records': _list(_object({
+        'action': _field('string', 'save — добавить или обновить запись; delete — пользователь отменил факт',
+                         enum=['save', 'delete']),
+        'key': _field('string', 'О чём факт: «Молоко», «Свинина», «Количество человек». Если похожая запись '
+                      'есть в memory — её key без изменений'),
+        'value': _field('string', 'Что известно: «непереносимость», «не ест», «3»; для delete — пустая строка'),
+        'replaces': _list({'type': 'string'}, 'key других записей memory о том же, которые нужно убрать; '
+                          'обычно пустой массив'),
+    }), 'Долговременные факты из новой реплики; пустой массив, если сохранять нечего'),
 })
 
 PLAN_SCHEMA = _object({

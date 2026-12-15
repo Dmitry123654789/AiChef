@@ -31,7 +31,7 @@ def save(request):
     value = str(payload.get('value', '')).strip()[:500]
     if not key or not value:
         return _bad('Нужны название и значение')
-    MemoryItem.objects.update_or_create(key=key, defaults={'value': value})
+    MemoryItem.remember(key, value)
     return JsonResponse({'items': _items()})
 
 

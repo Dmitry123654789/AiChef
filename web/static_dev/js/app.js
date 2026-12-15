@@ -25,7 +25,7 @@
     const PENDING_TEXTS = {
         delete: ['Удалить блюда?', 'Удалить', 'Оставить'],
         edit: ['Применить изменения?', 'Применить', 'Не менять'],
-        memory_write: ['Запомнить для всех чатов?', 'Запомнить', 'Не запоминать'],
+        memory_write: ['Изменить память?', 'Подтвердить', 'Не менять'],
         cart_link: ['Собрать корзину во ВкусВилле?', 'Собрать', 'Не сейчас'],
     };
 
@@ -730,7 +730,7 @@
         const ul = el('ul', 'diff');
         if (p.kind === 'edit') {
             p.summary.forEach((s) => ul.appendChild(el('li', '', changeText(s))));
-        } else if (p.kind === 'delete' || p.kind === 'cart_link') {
+        } else {
             p.summary.slice(0, 20).forEach((s) => ul.appendChild(el('li', '', s.title)));
         }
         if (ul.children.length) content.appendChild(ul);
@@ -771,6 +771,7 @@
 
     const STAGES = {
         profile: 'Модель разбирает ваш запрос…',
+        memory: 'Проверяются предпочтения и память…',
         plan: 'Планируется меню…',
         cart: 'Собирается корзина товаров…',
         check: 'Проверяется результат…',

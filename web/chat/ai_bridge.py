@@ -15,7 +15,7 @@ def ask(chat, text, dishes, on_stage=None):
     """Отдаёт реплику пользователя в cook и возвращает TurnResult.
 
     В cook уходит состояние чата и память пользователя; запись в память
-    cook только предлагает (memory_suggestion), сохраняет сайт после подтверждения.
+    cook только предлагает (memory_suggestions), сохраняет сайт после подтверждения.
     """
     state = {
         'profile': chat.profile,

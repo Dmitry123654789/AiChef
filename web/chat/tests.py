@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from chat import ai_bridge, progress
 from chat.models import CanvasItem, Chat, PendingAction
+from memory.models import MemoryItem
 
 
 class ConfirmTests(TestCase):
@@ -35,6 +36,17 @@ class ConfirmTests(TestCase):
         pending.refresh_from_db()
         self.assertEqual(pending.status, 'approved')
         self.assertEqual(self.chat.messages.count(), 1)
+
+    def test_memory_replaces_similar_records_only_after_confirm(self):
+        """Дубли и заменяемые записи исчезают только после согласия."""
+        MemoryItem.objects.create(key='семья', value='нас трое')
+        MemoryItem.objects.create(key='количество человек', value='2')
+        pending = self._pending('memory_write', {
+            'key': 'Количество человек', 'value': '3', 'replaces': ['семья']})
+        self.assertEqual(MemoryItem.objects.count(), 2)
+        self._post('confirm', pending.id)
+        self.assertEqual(list(MemoryItem.objects.values_list('key', 'value')),
+                         [('Количество человек', '3')])
 
     def test_confirm_waits_for_running_request(self):
         """Пока чат ждёт ответа, действие не выполняется."""
