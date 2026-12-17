@@ -44,7 +44,7 @@ LLM_MAX_TOKENS = 8192
 LLM_REASONING_EFFORT = 'low'
 LLM_STRONG_REASONING_EFFORT = 'medium'
 # простые задачи без рассуждений: на них уходила большая часть времени хода
-LLM_NO_REASONING_AGENTS = ('buyer', 'buyer_queries', 'reply')
+LLM_NO_REASONING_AGENTS = ('buyer', 'buyer_queries')
 LLM_PRICE_INPUT = 0.2
 LLM_PRICE_CACHED = 0.05
 LLM_PRICE_OUTPUT = 0.3
