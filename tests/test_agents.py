@@ -135,6 +135,21 @@ def test_planner_is_restarted_after_broken_ids(world, monkeypatch):
     assert len(_run()['dishes']) == 1 and len(answers) == 2
 
 
+def test_buyer_asks_again_about_skipped_ingredients(world, monkeypatch):
+    asked, fake = [], buyer.ask_llm
+
+    def first_only(system, user, **kwargs):
+        data = fake(system, user, **kwargs)
+        if kwargs['agent'] == 'buyer':
+            asked.append([i['n'] for i in user['ingredients']])
+            data['picks'] = data['picks'][:1] * len(data['picks'])
+        return data
+
+    monkeypatch.setattr(buyer, 'ask_llm', first_only)
+    _run()
+    assert any(second == first[1:] for first in asked for second in asked if len(first) > 1)
+
+
 def test_allergies_exclude_unsafe_dishes_and_are_remembered(world):
     world['profile'].update(banned=['milk'], days=7)
     result = _run()

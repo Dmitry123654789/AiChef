@@ -166,11 +166,6 @@ python -m cook.rag_advices search "почему опадает бисквит"
 python -m scripts.check_rag
 ```
 
-## Схема
-
-![схема?](AiChef.png)
-
-
 ## Ограничения
 
 - Меню — не больше 7 дней и до 12 человек, 4 приёма пищи.

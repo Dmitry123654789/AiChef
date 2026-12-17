@@ -1,18 +1,21 @@
 """Единый клиент LLM для всех агентов (Yandex AI Studio через OpenAI SDK)."""
 import json
 import logging
+import threading
 import time
 from contextvars import ContextVar
 
 from openai import APIConnectionError, APIError, APIStatusError, OpenAI
 
-from cook.config import (LLM_MAX_TOKENS, LLM_PRICE_CACHED, LLM_PRICE_INPUT, LLM_PRICE_OUTPUT,
+from cook.config import (LLM_MAX_TOKENS, LLM_NO_REASONING_AGENTS, LLM_PRICE_CACHED, LLM_PRICE_INPUT, LLM_PRICE_OUTPUT,
                          LLM_REASONING_EFFORT, LLM_STRONG_REASONING_EFFORT, LLM_TIMEOUT,
                          LLM_TURN_TOKEN_LIMIT, YANDEX_API_KEY, YANDEX_BASE_URL, YANDEX_FOLDER_ID,
                          YANDEX_MODEL, ConfigurationError)
 
 logger = logging.getLogger('cook.llm')
-_usage = ContextVar('llm_usage', default=(0, 0, 0, 0))
+# [вызовы, вход, из кэша, выход]; список общий для параллельных вызовов одного хода
+_usage = ContextVar('llm_usage')
+_usage_lock = threading.Lock()
 LOG_RESPONSE_CHARS = 4000
 _progress = ContextVar('llm_progress', default=None)
 
@@ -68,7 +71,14 @@ def _llm_error(exc: APIError) -> LlmError:
 
 def reset_usage() -> None:
     """Обнуляет счётчик токенов в начале хода."""
-    _usage.set((0, 0, 0, 0))
+    _usage.set([0, 0, 0, 0])
+
+
+def _totals() -> list:
+    """Счётчик текущего хода."""
+    if _usage.get(None) is None:
+        reset_usage()
+    return _usage.get()
 
 
 def _cost(prompt: int, cached: int, output: int) -> float:
@@ -83,15 +93,16 @@ def _count(agent: str, usage, seconds: float, status: str) -> None:
     output = usage.total_tokens - prompt if usage else 0
     details = getattr(usage, 'prompt_tokens_details', None)
     cached = getattr(details, 'cached_tokens', 0) or 0
-    calls, *totals = _usage.get()
-    _usage.set((calls + 1, *(a + b for a, b in zip(totals, (prompt, cached, output)))))
+    totals = _totals()
+    with _usage_lock:
+        totals[:] = [a + b for a, b in zip(totals, (1, prompt, cached, output))]
     logger.info('agent=%s вход=%s из_кэша=%s выход=%s стоимость≈%.4f ₽ секунд=%.1f status=%s',
                 agent, prompt, cached, output, _cost(prompt, cached, output), seconds, status)
 
 
 def log_usage() -> None:
     """Итог расхода модели за один запрос пользователя."""
-    calls, prompt, cached, output = _usage.get()
+    calls, prompt, cached, output = _totals()
     logger.info('ИТОГО за запрос: вызовов=%s токенов=%s (вход=%s, из_кэша=%s, выход=%s) стоимость≈%.4f ₽',
                 calls, prompt + output, prompt, cached, output, _cost(prompt, cached, output))
 
@@ -129,6 +140,8 @@ def ask_llm(system: str, user, *, agent: str, strong: bool = False,
         'max_tokens': LLM_MAX_TOKENS,
         'reasoning_effort': LLM_STRONG_REASONING_EFFORT if strong else LLM_REASONING_EFFORT,
     }
+    if not strong and agent in LLM_NO_REASONING_AGENTS:
+        kwargs['reasoning_effort'] = 'none'
     if schema:
         kwargs['response_format'] = {'type': 'json_schema',
                                      'json_schema': {'name': agent, 'schema': schema}}
@@ -137,6 +150,8 @@ def ask_llm(system: str, user, *, agent: str, strong: bool = False,
         kwargs['tools'] = [tool for tool, _ in tools]
     options = {'timeout': LLM_TIMEOUT}
     attempts = 3 if tools else 2
+    if kwargs['reasoning_effort'] == 'none':
+        attempts += 1
     if agent == 'judge':
         kwargs['max_tokens'] = 1024
         options['max_retries'] = 0
@@ -144,13 +159,18 @@ def ask_llm(system: str, user, *, agent: str, strong: bool = False,
     client = build_client().with_options(**options)
     for _ in range(attempts):
         report()
-        _, prompt, _, output = _usage.get()
+        _, prompt, _, output = _totals()
         if prompt + output >= LLM_TURN_TOKEN_LIMIT:
             raise LlmError("превышен лимит токенов на один запрос.")
         started = time.monotonic()
         try:
             response = client.chat.completions.create(**kwargs)
         except APIError as exc:
+            # не каждая модель принимает none: тогда повтор с короткими рассуждениями
+            if getattr(exc, 'status_code', None) == 400 and kwargs['reasoning_effort'] == 'none':
+                logger.warning('agent=%s: reasoning_effort=none не принят', agent)
+                kwargs['reasoning_effort'] = LLM_REASONING_EFFORT
+                continue
             if agent == 'judge':
                 logger.warning('agent=%s status=%s', agent, type(exc).__name__)
             else:
